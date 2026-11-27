@@ -106,7 +106,7 @@ export const JUEGOS: Juego[] = [
     descripcion: 'Ordena a seis personajes por su primera aparición.',
     reglas: [
       'Ordena a los seis personajes del que apareció antes en el manga al que apareció después.',
-      'Arrastra las filas o usa las flechas para moverlas.',
+      'Arrastra cada fila desde ⠿ (también en el móvil) o usa las flechas para moverla.',
       'Pulsa Comprobar: las filas bien colocadas se ponen en verde. Repite hasta acertar.',
     ],
     pistas: 'Tras el primer fallo puedes ver el arco de debut de cada personaje.',

@@ -126,7 +126,7 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
       <div className="relative mx-auto aspect-square w-[min(92vw,420px)]">
         {entradas.map((x, i) => (
           <span key={x.letra} style={posiciones[i]}
-            className={`absolute grid size-[9.5%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-sm font-extrabold shadow-md shadow-black/40 transition sm:text-base ${color[marcas[i]]} ${i === actual && !terminado ? 'scale-125 !bg-berry !text-mar' : ''}`}
+            className={`absolute grid size-[9.5%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-sm font-extrabold shadow-md shadow-black/40 transition sm:text-base ${color[marcas[i]]} ${i === actual && !terminado ? 'motion-safe:scale-125 ring-2 ring-papel !bg-berry !text-mar' : ''}`}
             aria-label={`${x.letra}: ${marcas[i]}`}>
             {x.letra}
           </span>

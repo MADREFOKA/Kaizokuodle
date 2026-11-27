@@ -67,7 +67,7 @@ export function Buscador<T extends Opcion>({ opciones, excluir, onElegir, deshab
           if (e.key === 'ArrowDown') { e.preventDefault(); setActivo((a) => (a + 1) % resultados.length) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setActivo((a) => (a - 1 + resultados.length) % resultados.length) }
           if (e.key === 'Enter') { e.preventDefault(); elegir(resultados[activo]) }
-          if (e.key === 'Escape') setTexto('')
+          if (e.key === 'Escape') { e.preventDefault(); setTexto('') } // borra la búsqueda sin cerrar el diálogo que la contiene
         }}
         className="w-full rounded-xl border-2 border-tinta-2 bg-tinta/90 px-4 py-3 text-lg shadow-lg shadow-black/30 backdrop-blur text-papel placeholder:text-niebla/70 focus:border-berry focus-visible:outline-none disabled:opacity-50"
       />

@@ -27,7 +27,7 @@ export default function Inicio() {
           {listos.map((j, i) => (
             <li key={j.id} className={`${j.ancho ? 'lg:col-span-2' : ''} ${i === 0 ? 'sm:col-span-2' : ''}`}>
               <Link href={j.ruta}
-                className="group relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl bg-tinta/85 p-5 ring-1 ring-tinta-2 backdrop-blur transition hover:-translate-y-0.5 hover:ring-2"
+                className="group relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl bg-tinta/85 p-5 ring-1 ring-tinta-2 backdrop-blur transition motion-safe:hover:-translate-y-0.5 hover:ring-2"
                 style={{ '--c': j.color } as React.CSSProperties}>
                 <span aria-hidden className="absolute -right-10 -top-10 size-36 rounded-full opacity-15 blur-2xl transition group-hover:opacity-30" style={{ background: j.color }} />
                 <span className="flex items-center justify-between">
