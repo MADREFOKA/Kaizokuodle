@@ -11,7 +11,7 @@ export function BotonEstadisticas({ id }: { id: IdJuego }) {
   return (
     <>
       <button onClick={() => setAbierto(true)}
-        className="inline-flex items-center gap-2 rounded-full bg-tinta/80 px-4 py-1.5 text-sm font-bold text-niebla ring-1 ring-tinta-2 backdrop-blur transition hover:bg-tinta-2 hover:text-papel">
+        className="inline-flex items-center gap-2 rounded-lg bg-tinta px-3 py-1.5 text-sm font-bold text-niebla ring-1 ring-tinta-2 hover:bg-tinta-2 hover:text-papel">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden fill="currentColor"><rect x="1" y="8" width="3" height="7" rx="1" /><rect x="6.5" y="4" width="3" height="11" rx="1" /><rect x="12" y="1" width="3" height="14" rx="1" /></svg>
         Estadísticas
       </button>

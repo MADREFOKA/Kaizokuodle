@@ -19,7 +19,7 @@ export function Grid({ personajes }: { personajes: Personaje[] }) {
   const banco = useMemo(() => bancoDeCondiciones(personajes), [personajes])
   const posible = useMemo(() => !!generarConSemilla('grid', hoy(), (r) => generarGrid(personajes, banco, r)), [personajes, banco])
   return posible ? <GridJuego personajes={personajes} banco={banco} /> : (
-      <p className="mx-auto max-w-xl rounded-2xl bg-tinta/90 p-5 text-center text-niebla">
+      <p className="mx-auto max-w-xl rounded-2xl bg-tinta p-5 text-center text-niebla">
         Con los personajes conocidos hasta tu capítulo no hay datos suficientes para este juego. Prueba con un capítulo más avanzado.
       </p>
   )
@@ -59,6 +59,8 @@ function GridJuego({ personajes, banco }: { personajes: Personaje[]; banco: Cond
   }
 
   const abrir = (i: number) => { setCelda(i); setPista(null) }
+  // Casilla que acaba de fallar y nº de fallo (cambiar la clave reinicia la sacudida).
+  const [sacudida, setSacudida] = useState<{ i: number; n: number } | null>(null)
 
   const intentar = (p: Personaje) => {
     if (celda === null) return
@@ -68,6 +70,7 @@ function GridJuego({ personajes, banco }: { personajes: Personaje[]; banco: Cond
       setAviso(null)
     } else {
       actualizar({ ...estado, fallos: estado.fallos + 1 })
+      setSacudida({ i: celda, n: estado.fallos + 1 })
       setAviso(`${p.nombre} no cumple ${!f.cumple(p) ? `«${f.texto}»` : `«${c.texto}»`}.`)
     }
     setCelda(null)
@@ -85,7 +88,7 @@ function GridJuego({ personajes, banco }: { personajes: Personaje[]; banco: Cond
     }
   }
 
-  const cabecera = 'flex items-center justify-center rounded-xl bg-tinta/70 p-2 text-center font-display text-sm font-bold leading-tight backdrop-blur sm:text-base'
+  const cabecera = 'flex items-center justify-center rounded-xl bg-tinta/70 p-2 text-center font-display text-sm font-bold leading-tight sm:text-base'
 
   return (
     <div className="space-y-6">
@@ -124,14 +127,14 @@ function GridJuego({ personajes, banco }: { personajes: Personaje[]; banco: Cond
               const p = estado.casillas[i] !== null ? porId.get(estado.casillas[i]!) : undefined
               const total = respuestas(personajes, f, c)
               return (
-                <button key={c.id} disabled={!!p || terminado} onClick={() => abrir(i)}
+                <button key={`${c.id}-${sacudida?.i === i ? sacudida.n : 0}`} disabled={!!p || terminado} onClick={() => abrir(i)}
                   aria-label={p ? `${f.texto} y ${c.texto}: ${p.nombre}` : `Casilla ${f.texto} y ${c.texto}`}
-                  className={`ficha relative flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl p-1 text-center transition ${p ? 'bg-acierto' : 'bg-tinta/90 hover:bg-tinta-2 disabled:hover:bg-tinta/90'} backdrop-blur`}>
+                  className={`ficha relative flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl p-1 text-center transition ${p ? 'bg-acierto' : 'bg-tinta hover:bg-tinta-2 disabled:hover:bg-tinta'} ${sacudida?.i === i && !p ? 'anim-sacudir ring-2 ring-fallo' : ''}`}>
                   {p ? (
-                    <>
+                    <span className="anim-pop flex flex-col items-center gap-1">
                       <Retrato src={p.imagen} alt="" size={64} />
                       <span className="line-clamp-2 text-xs font-bold leading-tight sm:text-sm">{p.nombre}</span>
-                    </>
+                    </span>
                   ) : terminado && verSoluciones ? (
                     <span className="text-xs leading-snug text-niebla">
                       {total.slice().sort((a, b) => a.dificultad - b.dificultad).slice(0, 4).map((x) => x.nombre).join(', ')}

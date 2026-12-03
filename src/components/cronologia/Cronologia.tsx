@@ -149,7 +149,7 @@ export function Cronologia({ personajes }: { personajes: ConDebut[] }) {
         <ol ref={lista} className="relative space-y-2" onKeyDown={(e) => e.key === 'Escape' && arrastre && cancelar(e)}>
           {orden.map((p, i) => {
             const marca = marcas?.[i]
-            const color = resuelto || marca ? 'bg-acierto' : marca === false ? 'bg-fallo' : 'bg-tinta/90'
+            const color = resuelto || marca ? 'bg-acierto' : marca === false ? 'bg-fallo' : 'bg-tinta'
             const levantado = arrastre?.de === i
             // Línea de destino: encima de la fila de destino, o debajo de la última; no si es su propio sitio.
             const linea = arrastre && arrastre.destino !== arrastre.de && arrastre.destino !== arrastre.de + 1
@@ -158,7 +158,7 @@ export function Cronologia({ personajes }: { personajes: ConDebut[] }) {
             return (
               <li key={p.id} data-id={p.id}
                 style={levantado ? { translate: `0 ${arrastre.dy}px` } : undefined}
-                className={`ficha relative flex items-center gap-3 rounded-xl p-2 pr-3 backdrop-blur transition-colors ${color} ${levantado ? 'pointer-events-none z-10 scale-[1.02] !bg-tinta-2 shadow-2xl shadow-black/50' : ''}
+                className={`ficha relative flex items-center gap-3 rounded-xl p-2 pr-3 transition-colors ${color} ${levantado ? 'pointer-events-none z-10 scale-[1.02] !bg-tinta-2 shadow-2xl shadow-black/50' : ''}
                   ${linea === 'antes' ? 'before:absolute before:inset-x-2 before:-top-[6px] before:h-1 before:rounded-full before:bg-berry' : ''}
                   ${linea === 'despues' ? 'after:absolute after:inset-x-2 after:-bottom-[6px] after:h-1 after:rounded-full after:bg-berry' : ''}`}>
                 {!resuelto && (

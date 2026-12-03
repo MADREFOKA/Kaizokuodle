@@ -13,7 +13,7 @@ export function AjusteSpoilers() {
   return (
     <>
       <button onClick={() => setAbierto(true)}
-        className={`rounded-full px-4 py-1.5 text-sm font-bold ring-1 transition ${capitulo ? 'bg-berry/15 text-berry ring-berry/60' : 'text-niebla ring-tinta-2 hover:text-papel'}`}>
+        className={`rounded-lg px-3 py-1.5 text-sm font-bold ring-1 transition ${capitulo ? 'bg-berry/15 text-berry ring-berry/50' : 'text-niebla ring-tinta-2 hover:bg-tinta hover:text-papel'}`}>
         {capitulo ? `Sin spoilers: cap. ${capitulo}` : 'Sin spoilers'}
       </button>
       <Modal abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Modo sin spoilers">

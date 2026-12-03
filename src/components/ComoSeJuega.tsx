@@ -9,7 +9,7 @@ export function ComoSeJuega({ id }: { id: IdJuego }) {
   return (
     <>
       <button onClick={() => setAbierto(true)}
-        className="inline-flex items-center gap-2 rounded-full bg-tinta/80 px-4 py-1.5 text-sm font-bold text-niebla ring-1 ring-tinta-2 backdrop-blur transition hover:bg-tinta-2 hover:text-papel">
+        className="inline-flex items-center gap-2 rounded-lg bg-tinta px-3 py-1.5 text-sm font-bold text-niebla ring-1 ring-tinta-2 hover:bg-tinta-2 hover:text-papel">
         <span aria-hidden className="grid size-5 place-items-center rounded-full bg-tinta-2 text-xs">?</span>
         Cómo se juega
       </button>

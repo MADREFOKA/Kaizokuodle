@@ -18,7 +18,7 @@ const numeroDeDia = (fecha: string) => Math.floor(Date.parse(`${fecha}T12:00:00Z
 
 export function Escena({ escenas, personajes }: { escenas: TEscena[]; personajes: Personaje[] }) {
   if (!escenas.length) {
-    return <p className="mx-auto max-w-xl rounded-2xl bg-tinta/90 p-5 text-center text-niebla">Todavía no hay escenas disponibles. Vuelve pronto.</p>
+    return <p className="mx-auto max-w-xl rounded-2xl bg-tinta p-5 text-center text-niebla">Todavía no hay escenas disponibles. Vuelve pronto.</p>
   }
   return <EscenaJuego escenas={escenas} personajes={personajes} />
 }
@@ -83,10 +83,10 @@ function EscenaJuego({ escenas, personajes }: { escenas: TEscena[]; personajes: 
       </div>
 
       <figure className="mx-auto max-w-3xl overflow-hidden rounded-2xl ring-1 ring-tinta-2 shadow-xl shadow-black/40">
-        <img src={ruta(imagen)} alt={terminado && verSolucion ? 'La escena completa' : 'La escena sin los personajes que hay que adivinar'}
-          className="mx-auto max-h-[70vh] w-full bg-mar object-contain" />
+        <img key={imagen} src={ruta(imagen)} alt={terminado && verSolucion ? 'La escena completa' : 'La escena sin los personajes que hay que adivinar'}
+          className="anim-aparecer mx-auto max-h-[70vh] w-full bg-mar object-contain" />
         {terminado && (
-          <figcaption className="flex justify-center gap-2 bg-tinta/90 p-2">
+          <figcaption className="flex justify-center gap-2 bg-tinta p-2">
             <Boton onClick={() => setVerSolucion((v) => !v)}>{verSolucion ? 'Ver sin personajes' : 'Ver escena completa'}</Boton>
           </figcaption>
         )}
@@ -95,7 +95,7 @@ function EscenaJuego({ escenas, personajes }: { escenas: TEscena[]; personajes: 
       {estado.encontrados.length > 0 && (
         <ul className="flex flex-wrap justify-center gap-2" aria-label="Encontrados">
           {estado.encontrados.map((id) => (
-            <li key={id} className="ficha flex items-center gap-2 rounded-xl bg-acierto py-1.5 pl-1.5 pr-3 font-bold">
+            <li key={id} className="anim-pop ficha flex items-center gap-2 rounded-xl bg-acierto py-1.5 pl-1.5 pr-3 font-bold">
               <Retrato src={porId.get(id)?.imagen ?? null} alt="" size={32} />{porId.get(id)?.nombre}
             </li>
           ))}

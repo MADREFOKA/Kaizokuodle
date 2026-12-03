@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
-/* Paleta: atardecer en el Grand Line */
+/* Paleta: azul de altamar, superficies sólidas y un único acento oro (Berry) */
 :root {
-  --mar: #0e1530;        /* fondo: mar de noche */
-  --tinta: #1a2347;      /* paneles */
-  --tinta-2: #2a3566;    /* paneles elevados, bordes */
-  --papel: #f1f2f8;      /* texto principal */
-  --niebla: #aab2d3;     /* texto secundario */
-  --sombrero: #e0343f;   /* acento */
-  --berry: #f5b83d;      /* recompensas, foco */
-  --acierto: #2c9f68;
-  --parcial: #e8a23a;
+  --mar: #0b1322;        /* fondo de página */
+  --tinta: #131d32;      /* superficies */
+  --tinta-2: #24314f;    /* bordes y superficies elevadas */
+  --papel: #eef2f8;      /* texto principal */
+  --niebla: #9ba9c2;     /* texto secundario */
+  --sombrero: #e0343f;   /* acción principal */
+  --berry: #f5b83d;      /* oro: foco, cifras */
+  --acierto: #2e9e6a;
+  --parcial: #e3a33a;
   --fallo: #b93a46;
 }
 
@@ -26,7 +26,7 @@
   --color-parcial: var(--parcial);
   --color-fallo: var(--fallo);
   --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
 }
 
 html {
@@ -34,7 +34,11 @@ html {
 }
 
 body {
-  background-color: var(--mar);
+  /* Un único resplandor tenue arriba; el resto, color liso */
+  background:
+    radial-gradient(70rem 26rem at 50% -8rem, rgb(46 92 160 / 0.28), transparent 70%),
+    var(--mar);
+  background-repeat: no-repeat;
   color: var(--papel);
   font-family: var(--font-sans);
 }
@@ -59,17 +63,69 @@ body {
   }
 }
 
-/* Diálogos modales: fondo oscuro y sin desplazar la página de detrás */
+/* Diálogos modales: aparecen y se van con un leve zoom; la página de detrás no se desplaza */
+dialog {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+  overscroll-behavior: contain;
+  @media (prefers-reduced-motion: no-preference) { transform: scale(0.96) translateY(6px); }
+  @media (prefers-reduced-motion: reduce) { transition-duration: 0.1s; }
+}
+dialog[open] {
+  opacity: 1;
+  @starting-style { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    transform: none;
+    @starting-style { transform: scale(0.96) translateY(6px); }
+  }
+}
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
+  background-color: rgb(4 8 16 / 0);
   overflow: hidden;
   overscroll-behavior: contain;
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.22s;
+  transition-behavior: allow-discrete;
 }
-dialog:modal {
-  overscroll-behavior: contain;
+dialog[open]::backdrop {
+  background-color: rgb(4 8 16 / 0.7);
+  @starting-style { background-color: rgb(4 8 16 / 0); }
 }
 
-/* Casilla con relieve: brillo arriba, canto oscuro abajo */
+/* Respuesta táctil de los botones */
+@layer base {
+  button:not(:disabled) { transition-property: color, background-color, border-color, box-shadow, scale, opacity; transition-duration: 150ms; }
+  button:not(:disabled):active { scale: 0.97; }
+}
+
+/*
+ * Animaciones de juego. Solo con «sin preferencia de movimiento reducido»:
+ * con movimiento reducido el elemento aparece directamente en su estado final.
+ */
+@keyframes entrar { from { opacity: 0; translate: 0 10px; } }
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes pop { 0% { scale: 0.85; opacity: 0; } 60% { scale: 1.05; opacity: 1; } 100% { scale: 1; } }
+@keyframes sacudir { 0%, 100% { translate: 0; } 20% { translate: -7px; } 40% { translate: 6px; } 60% { translate: -4px; } 80% { translate: 2px; } }
+@keyframes sello { 0% { scale: 1.8; rotate: -10deg; opacity: 0; } 70% { scale: 0.95; rotate: 2deg; opacity: 1; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes caer { 0% { translate: 0 -48px; opacity: 0; } 70% { translate: 0 4px; opacity: 1; } 100% { translate: 0 0; } }
+@keyframes latido { 0%, 100% { scale: 1; } 50% { scale: 1.12; } }
+@keyframes girar-carta { from { transform: perspective(700px) rotateY(90deg); opacity: 0.4; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-entrar { animation: entrar 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .anim-aparecer { animation: aparecer 400ms ease-out both; }
+  .anim-pop { animation: pop 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .anim-sacudir { animation: sacudir 380ms ease-in-out; }
+  .anim-sello { animation: sello 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .anim-caer { animation: caer 420ms cubic-bezier(0.3, 0.8, 0.3, 1) both; }
+  .anim-latido { animation: latido 420ms ease-in-out; }
+  .anim-carta { animation: girar-carta 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+
+/* Casilla de juego: canto inferior sutil para que se lea como pieza */
 .ficha {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -3px 0 rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.25);
 }

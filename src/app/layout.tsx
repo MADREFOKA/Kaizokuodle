@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
-import { Fondo } from '@/components/Fondo'
 import { AjusteSpoilers } from '@/components/AjusteSpoilers'
 import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource/atkinson-hyperlegible/400.css'
-import '@fontsource/atkinson-hyperlegible/700.css'
+import '@fontsource-variable/figtree'
 import './globals.css'
 
 // URL pública (GitHub Pages); se usa para la imagen al compartir enlaces.
@@ -23,26 +21,29 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', images: [`${SITIO}og.png`] },
 }
 
-export const viewport: Viewport = { themeColor: '#0e1530' }
+export const viewport: Viewport = { themeColor: '#0b1322' }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="es" className="h-full antialiased">
-      <body className="relative isolate flex min-h-full flex-col">
-        <Fondo />
-        <header>
-          <nav className="mx-auto flex max-w-[1320px] items-center justify-between px-4 py-3">
-            <Link href="/" className="font-display text-xl font-extrabold tracking-tight">
-              Foka<span className="text-berry">games</span>
+      <body className="flex min-h-full flex-col">
+        <header className="sticky top-0 z-30 border-b border-tinta-2/70 bg-mar/85 backdrop-blur-md">
+          <nav aria-label="Principal" className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+            <Link href="/" className="flex items-center gap-2 font-display text-xl font-extrabold tracking-tight">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden>
+                <circle cx="12" cy="12" r="11" fill="#f5b83d" />
+                <path d="M5 13.5c2.3-1.4 4.5 1.4 7 0s4.7 1.4 7 0" fill="none" stroke="#0b1322" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+              Fokagames
             </Link>
             <div className="flex items-center gap-2">
               <AjusteSpoilers />
-              <Link href="/" className="hidden rounded-full px-4 py-1.5 text-sm font-bold text-niebla ring-1 ring-tinta-2 hover:text-papel sm:block">Todos los juegos</Link>
+              <Link href="/" className="hidden rounded-lg px-3 py-1.5 text-sm font-bold text-niebla hover:bg-tinta hover:text-papel sm:block">Juegos</Link>
             </div>
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-8">{children}</main>
-        <footer className="px-4 py-6 text-center text-sm text-niebla">
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-12 pt-6 sm:pt-8">{children}</main>
+        <footer className="border-t border-tinta-2/60 px-4 py-6 text-center text-sm text-niebla">
           Datos de One Piece Base de Datos. One Piece pertenece a Eiichiro Oda.
         </footer>
       </body>

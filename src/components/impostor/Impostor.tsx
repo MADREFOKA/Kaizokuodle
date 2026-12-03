@@ -68,7 +68,7 @@ function Preparar({ onEmpezar }: { onEmpezar: (p: Partida) => void }) {
   const opcion = (activo: boolean) => `rounded-full px-4 py-2 font-bold ring-1 transition ${activo ? 'bg-papel text-mar ring-papel' : 'ring-tinta-2 text-niebla hover:text-papel'}`
   return (
     <div className="mx-auto grid max-w-3xl gap-4 md:grid-cols-[3fr_2fr]">
-      <section className="space-y-4 rounded-2xl bg-tinta/90 p-5 backdrop-blur">
+      <section className="space-y-4 rounded-2xl bg-tinta p-5">
         <h2 className="font-display text-xl font-bold">Nueva partida</h2>
         <fieldset>
           <legend className="mb-2 text-sm text-niebla">Jugadores</legend>
@@ -116,7 +116,7 @@ function Preparar({ onEmpezar }: { onEmpezar: (p: Partida) => void }) {
           <Boton variante="acento" onClick={() => empezar('varios')}>Cada uno en su móvil</Boton>
         </div>
       </section>
-      <form className="flex flex-col gap-3 rounded-2xl bg-tinta/90 p-5 backdrop-blur"
+      <form className="flex flex-col gap-3 rounded-2xl bg-tinta p-5"
         onSubmit={(e) => {
           e.preventDefault()
           if (unido) onEmpezar({ modo: 'varios', codigo: codigoImpostor(unido.base, unido.ajustes), ajustes: unido.ajustes, nombres: nombresPorDefecto(unido.ajustes.jugadores), yo: null, estado: nuevoEstado() })
@@ -166,7 +166,7 @@ function Jugar({ personajes, partida, actualizar }: { personajes: Personaje[]; p
   return (
     <div className="mx-auto max-w-md space-y-4">
       {partida.modo === 'varios' && (
-        <div className="space-y-2 rounded-2xl bg-tinta/80 px-5 py-3 text-center backdrop-blur">
+        <div className="space-y-2 rounded-2xl bg-tinta px-5 py-3 text-center">
           <p className="text-niebla">Código <strong className="ml-1 font-display text-2xl font-extrabold tracking-[0.15em] text-berry">{partida.codigo}</strong></p>
           <Boton variante="acento" onClick={compartir}>{copiado ? 'Enlace copiado' : 'Compartir enlace con los nombres'}</Boton>
           <p className="text-xs text-niebla">Las votaciones se apuntan en cada móvil: marcad todos al mismo expulsado.</p>
@@ -182,7 +182,7 @@ function Jugar({ personajes, partida, actualizar }: { personajes: Personaje[]; p
         : <MiCarta partida={partida} reparto={reparto} onYo={(yo) => actualizar({ ...partida, yo })} onListo={() => setFase('ronda')} />)}
 
       {fase === 'ronda' && (
-        <section className="space-y-4 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+        <section className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
           <p className="font-display text-2xl font-extrabold">Ronda {estado.ronda}</p>
           <p>Empieza <strong className="text-berry">{nombres[habla]}</strong>. Por turnos, decid una palabra o frase sobre vuestro personaje.</p>
           <Jugadores nombres={nombres} estado={estado} />
@@ -194,15 +194,15 @@ function Jugar({ personajes, partida, actualizar }: { personajes: Personaje[]; p
       {fase === 'votar' && <Votacion nombres={nombres} quedan={quedan} secreta={partida.modo === 'uno'} onExpulsar={expulsar} onVolver={() => setFase('ronda')} />}
 
       {fase === 'resultado' && estado.ultimo && (
-        <section aria-live="polite" className="space-y-4 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+        <section aria-live="polite" className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
           {estado.ultimo.expulsado === null ? (
             <p className="font-display text-2xl font-extrabold">Empate entre {estado.ultimo.empatados?.map((i) => nombres[i]).join(' y ')}: no sale nadie</p>
           ) : reparto.impostores.has(estado.ultimo.expulsado) ? (
-            <div className="space-y-2 rounded-2xl bg-acierto/25 p-4 ring-2 ring-acierto">
+            <div className="anim-sello space-y-2 rounded-2xl bg-acierto/25 p-4 ring-2 ring-acierto">
               <p className="font-display text-3xl font-extrabold">¡{nombres[estado.ultimo.expulsado]} era impostor!</p>
             </div>
           ) : (
-            <div className="space-y-2 rounded-2xl bg-sombrero/20 p-4 ring-2 ring-sombrero">
+            <div className="anim-pop space-y-2 rounded-2xl bg-sombrero/20 p-4 ring-2 ring-sombrero">
               <p className="font-display text-3xl font-extrabold">{nombres[estado.ultimo.expulsado]} no era el impostor</p>
             </div>
           )}
@@ -227,7 +227,7 @@ function PasarMovil({ nombres, reparto, onListo }: { nombres: string[]; reparto:
   const [turno, setTurno] = useState(0)
   const [visible, setVisible] = useState(false)
   return (
-    <section className="space-y-4 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+    <section className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
       <p className="font-display text-2xl font-extrabold">{nombres[turno]}</p>
       {visible ? (
         <>
@@ -252,7 +252,7 @@ function MiCarta({ partida, reparto, onYo, onListo }: { partida: Partida; repart
   const [visible, setVisible] = useState(false)
   if (partida.yo === null) {
     return (
-      <section className="space-y-3 rounded-2xl bg-tinta/90 p-5 text-center backdrop-blur">
+      <section className="space-y-3 rounded-2xl bg-tinta p-5 text-center">
         <p className="text-lg">¿Quién eres?</p>
         <div className="grid grid-cols-2 gap-2">
           {partida.nombres.map((n, i) => <Boton key={i} onClick={() => onYo(i)}>{n}</Boton>)}
@@ -261,7 +261,7 @@ function MiCarta({ partida, reparto, onYo, onListo }: { partida: Partida; repart
     )
   }
   return (
-    <section className="space-y-4 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+    <section className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
       <p className="font-display text-2xl font-extrabold">{partida.nombres[partida.yo]}
         <button type="button" onClick={() => onYo(null)} className="ml-3 align-middle text-sm font-normal text-niebla underline">cambiar</button>
       </p>
@@ -293,7 +293,7 @@ function Votacion({ nombres, quedan, secreta, onExpulsar, onVolver }: {
 
   if (modo === 'elegir') {
     return (
-      <section className="space-y-3 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+      <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
         <p className="font-display text-2xl font-extrabold">¿Cómo votáis?</p>
         <Boton variante="primario" className="w-full" onClick={() => setModo('secreta')}>En secreto, pasando el móvil</Boton>
         <Boton className="w-full" onClick={() => setModo('directa')}>Ya hemos votado en voz alta</Boton>
@@ -304,7 +304,7 @@ function Votacion({ nombres, quedan, secreta, onExpulsar, onVolver }: {
 
   if (modo === 'directa') {
     return (
-      <section className="space-y-3 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+      <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
         <p className="font-display text-2xl font-extrabold">¿A quién expulsáis?</p>
         <div className="grid grid-cols-2 gap-2">
           {quedan.map((i) => <Boton key={i} onClick={() => onExpulsar({ expulsado: i })}>{nombres[i]}</Boton>)}
@@ -318,14 +318,14 @@ function Votacion({ nombres, quedan, secreta, onExpulsar, onVolver }: {
   // Votación secreta: cada jugador vivo vota en su turno, sin ver los votos anteriores.
   if (votante === undefined) {
     return (
-      <section className="space-y-3 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+      <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
         <p className="font-display text-2xl font-extrabold">Han votado todos</p>
         <Boton variante="primario" className="w-full" onClick={() => onExpulsar(recuento(votos))}>Ver resultado</Boton>
       </section>
     )
   }
   return (
-    <section className="space-y-3 rounded-2xl bg-tinta/90 p-6 text-center backdrop-blur">
+    <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
       <p className="font-display text-2xl font-extrabold">Vota {nombres[votante]}</p>
       {!visto ? (
         <Boton variante="acento" className="w-full" onClick={() => setVisto(true)}>Soy {nombres[votante]}: votar</Boton>
@@ -358,7 +358,7 @@ function Final({ ganan, nombres, reparto, onOtra }: { ganan: 'inocentes' | 'impo
   const imp = [...reparto.impostores].sort((x, y) => x - y)
   const carta = reparto.carta(imp[0])
   return (
-    <div className="space-y-3">
+    <div className="anim-pop space-y-3">
       <p className={`font-display text-3xl font-extrabold ${ganan === 'inocentes' ? 'text-acierto' : 'text-sombrero'}`}>
         {ganan === 'inocentes' ? '¡Ganan los inocentes!' : imp.length > 1 ? '¡Ganan los impostores!' : '¡Gana el impostor!'}
       </p>
@@ -373,7 +373,7 @@ function Final({ ganan, nombres, reparto, onOtra }: { ganan: 'inocentes' | 'impo
 function VerCarta({ carta }: { carta: Carta }) {
   if (carta.pista) {
     return (
-      <div className="space-y-2 rounded-2xl bg-sombrero/20 p-5 ring-2 ring-sombrero">
+      <div className="anim-carta space-y-2 rounded-2xl bg-sombrero/20 p-5 ring-2 ring-sombrero">
         <p className="font-display text-3xl font-extrabold text-sombrero">Eres el impostor</p>
         <p className="text-lg">Pista: {carta.pista}</p>
         <p className="text-sm text-niebla">Disimula y averigua el personaje por lo que digan los demás.</p>
@@ -381,7 +381,7 @@ function VerCarta({ carta }: { carta: Carta }) {
     )
   }
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl bg-mar/60 p-5">
+    <div className="anim-carta flex flex-col items-center gap-3 rounded-2xl bg-mar/60 p-5">
       <Retrato src={carta.personaje?.imagen ?? null} alt="" size={120} />
       <p className="font-display text-3xl font-extrabold">{carta.personaje?.nombre}</p>
       <p className="text-sm text-niebla">Describe a tu personaje sin decir su nombre.</p>

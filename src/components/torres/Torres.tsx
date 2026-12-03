@@ -40,7 +40,7 @@ export function Torres({ personajes }: { personajes: Personaje[] }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-col items-center gap-3">
-        <div role="tablist" aria-label="Torre" className="inline-flex rounded-full bg-tinta/80 p-1 backdrop-blur">
+        <div role="tablist" aria-label="Torre" className="inline-flex rounded-full bg-tinta p-1">
           {(['mia', 'rival'] as const).map((v) => (
             <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
               className={`rounded-full px-5 py-2 font-display font-bold transition ${vista === v ? 'bg-papel text-mar' : 'text-niebla hover:text-papel'}`}>
@@ -68,7 +68,7 @@ function ElegirTematica({ normales, dificiles, onElegir }: { normales: Condicion
   const pestanas = [['normal', 'Normales'], ['dificil', 'Difíciles'], ['propia', 'Propia']] as const
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div className="rounded-2xl bg-tinta/90 p-5 text-center backdrop-blur">
+      <div className="rounded-2xl bg-tinta p-5 text-center">
         <p className="text-lg">Elige en secreto la temática de tu torre. Que no te vea el rival.</p>
         <div role="tablist" aria-label="Tipo de temática" className="mt-3 inline-flex rounded-full bg-mar/70 p-1">
           {pestanas.map(([v, t]) => (
@@ -86,7 +86,7 @@ function ElegirTematica({ normales, dificiles, onElegir }: { normales: Condicion
         )}
       </div>
       {tipo === 'propia' ? (
-        <form className="space-y-3 rounded-2xl bg-tinta/90 p-5 backdrop-blur" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) onElegir(PROPIA + texto.trim()) }}>
+        <form className="space-y-3 rounded-2xl bg-tinta p-5" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) onElegir(PROPIA + texto.trim()) }}>
           <label htmlFor="propia" className="text-sm text-niebla">Tu temática</label>
           <div className="flex gap-2">
             <input id="propia" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={80} placeholder="Por ejemplo: Es rubio" autoComplete="off"
@@ -109,7 +109,7 @@ function ElegirTematica({ normales, dificiles, onElegir }: { normales: Condicion
           <div className="flex flex-wrap gap-2">
             {g.items.map((t) => (
               <button key={t.id} type="button" onClick={() => onElegir(t.id)}
-                className="rounded-full bg-tinta/90 px-4 py-2 text-sm ring-1 ring-tinta-2 backdrop-blur hover:ring-berry">{t.texto}</button>
+                className="rounded-full bg-tinta px-4 py-2 text-sm ring-1 ring-tinta-2 hover:ring-berry">{t.texto}</button>
             ))}
           </div>
         </section>
@@ -133,12 +133,12 @@ function MiTorre({ tematica, jugadas, porId, personajes, onJugar }: {
     <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1fr_auto]">
       <div className="space-y-4">
         <button type="button" onClick={() => setVer((v) => !v)}
-          className="w-full rounded-2xl bg-tinta/90 p-4 text-left ring-2 ring-berry/60 backdrop-blur">
+          className="w-full rounded-2xl bg-tinta p-4 text-left ring-2 ring-berry/60">
           <span className="block text-xs text-niebla">Tu temática {ver ? '(pulsa para ocultar)' : '(pulsa para ver)'}</span>
           <span className="font-display text-xl font-bold">{ver ? texto : '• • • • • • •'}</span>
           {propia && <span className="mt-1 block text-xs text-niebla">Temática propia: decides tú si cada personaje entra.</span>}
         </button>
-        <div className="rounded-2xl bg-tinta/90 p-4 backdrop-blur">
+        <div className="rounded-2xl bg-tinta p-4">
           {pendiente ? (
             <div className="flex flex-wrap items-center gap-3">
               <Retrato src={pendiente.imagen} alt="" size={48} />
@@ -154,7 +154,7 @@ function MiTorre({ tematica, jugadas, porId, personajes, onJugar }: {
           )}
         </div>
         {ultima && (
-          <p aria-live="polite" className={`ficha rounded-2xl px-5 py-4 text-center font-display text-xl font-extrabold ${ultima.entra ? 'bg-acierto' : 'bg-fallo'}`}>
+          <p key={jugadas.length} aria-live="polite" className={`anim-pop ficha rounded-2xl px-5 py-4 text-center font-display text-xl font-extrabold ${ultima.entra ? 'bg-acierto' : 'bg-fallo'}`}>
             {porId.get(ultima.id)?.nombre} {ultima.entra ? 'entra en tu torre' : 'no entra'}. Díselo.
           </p>
         )}
@@ -174,7 +174,7 @@ function TorreRival({ tematicas, jugadas, porId, personajes, onCambiar }: {
   return (
     <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1fr_auto]">
       <div className="space-y-4">
-        <div className="rounded-2xl bg-tinta/90 p-4 backdrop-blur">
+        <div className="rounded-2xl bg-tinta p-4">
           {pendiente ? (
             <div className="flex flex-wrap items-center gap-3">
               <Retrato src={pendiente.imagen} alt="" size={48} />
@@ -196,7 +196,7 @@ function TorreRival({ tematicas, jugadas, porId, personajes, onCambiar }: {
           </button>
         )}
         <Descartes jugadas={jugadas} porId={porId} />
-        <div className="rounded-2xl bg-tinta/80 p-4 backdrop-blur">
+        <div className="rounded-2xl bg-tinta p-4">
           <div className="flex items-center justify-between gap-3">
             <p>💡 <strong className="tabular-nums">{posibles.length}</strong> {posibles.length === 1 ? 'temática encaja' : 'temáticas encajan'} con lo que has apuntado.
               <span className="block text-xs text-niebla">Si tu rival ha escrito una temática propia, aquí no aparece.</span></p>
@@ -222,7 +222,7 @@ function Torre({ jugadas, porId, titulo }: { jugadas: Jugada[]; porId: Map<numbe
       <p className="mb-2 font-display font-bold">{titulo} <span className="text-niebla">({dentro.length})</span></p>
       <ol className="flex min-h-40 w-56 flex-col-reverse gap-1">
         {dentro.map((j, i) => (
-          <li key={j.id} className="ficha flex items-center gap-2 rounded-md px-2 py-1 text-sm font-bold"
+          <li key={j.id} className="anim-caer ficha flex items-center gap-2 rounded-md px-2 py-1 text-sm font-bold"
             style={{ background: `hsl(${32 + (i % 3) * 6} 45% ${40 + (i % 2) * 6}%)` }}>
             <Retrato src={porId.get(j.id)?.imagen ?? null} alt="" size={28} />
             <span className="truncate">{porId.get(j.id)?.nombre}</span>
@@ -241,7 +241,7 @@ function Descartes({ jugadas, porId }: { jugadas: Jugada[]; porId: Map<number, P
     <div>
       <p className="mb-1 text-sm text-niebla">No entran</p>
       <ul className="flex flex-wrap gap-1.5">
-        {fuera.map((j) => <li key={j.id} className="rounded-full bg-fallo/80 px-3 py-1 text-sm">{porId.get(j.id)?.nombre}</li>)}
+        {fuera.map((j) => <li key={j.id} className="anim-pop rounded-full bg-fallo/80 px-3 py-1 text-sm">{porId.get(j.id)?.nombre}</li>)}
       </ul>
     </div>
   )

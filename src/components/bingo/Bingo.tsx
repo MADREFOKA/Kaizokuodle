@@ -17,7 +17,7 @@ export function Bingo({ personajes }: { personajes: Personaje[] }) {
   const banco = useMemo(() => bancoDeCondiciones(personajes), [personajes])
   const posible = useMemo(() => !!generarConSemilla('bingo', hoy(), (r) => cartonCompleto(generarCarton(personajes, banco, r))), [personajes, banco])
   return posible ? <BingoJuego personajes={personajes} banco={banco} /> : (
-      <p className="mx-auto max-w-xl rounded-2xl bg-tinta/90 p-5 text-center text-niebla">
+      <p className="mx-auto max-w-xl rounded-2xl bg-tinta p-5 text-center text-niebla">
         Con los personajes conocidos hasta tu capítulo no hay datos suficientes para este juego. Prueba con un capítulo más avanzado.
       </p>
   )
@@ -46,6 +46,7 @@ function BingoJuego({ personajes, banco }: { personajes: Personaje[]; banco: Con
 
   const actualizar = (e: Estado) => { setEstado(e); if (modo === 'diario') guardarDiario('bingo', e.semilla, e) }
 
+  const [sacudida, setSacudida] = useState<{ i: number; n: number } | null>(null)
   const colocar = (i: number) => {
     if (!actual || estado.casillas[i] !== null) return
     const c = carton[i]
@@ -54,6 +55,7 @@ function BingoJuego({ personajes, banco }: { personajes: Personaje[]; banco: Con
       setAviso({ texto: `${actual.nombre}: ${c.texto}.`, ok: true })
     } else {
       actualizar({ ...estado, turno: estado.turno + 1, fallos: estado.fallos + 1 })
+      setSacudida({ i, n: estado.fallos + 1 })
       setAviso({ texto: `${actual.nombre} no cumple «${c.texto}». Lo pierdes.`, ok: false })
     }
   }
@@ -93,7 +95,7 @@ function BingoJuego({ personajes, banco }: { personajes: Personaje[]; banco: Con
           {llenas === 16 ? `Con ${estado.turno} personajes y ${estado.fallos} ${estado.fallos === 1 ? 'fallo' : 'fallos'}.` : 'Se ha acabado el mazo.'}
         </PanelFinal>
       ) : actual && (
-        <div className="mx-auto flex max-w-xl flex-wrap items-center gap-4 rounded-2xl border-2 border-berry/60 bg-tinta/90 p-4 backdrop-blur">
+        <div key={estado.turno} className="anim-entrar mx-auto flex max-w-xl flex-wrap items-center gap-4 rounded-2xl border-2 border-berry/60 bg-tinta p-4">
           <Retrato src={actual.imagen} alt="" size={72} />
           <div className="flex-1">
             <p className="text-sm text-niebla">Sale…</p>
@@ -113,14 +115,14 @@ function BingoJuego({ personajes, banco }: { personajes: Personaje[]; banco: Con
         {carton.map((c, i) => {
           const p = estado.casillas[i] !== null ? porId.get(estado.casillas[i]!) : undefined
           return (
-            <button key={c.id} disabled={!!p || terminado} onClick={() => colocar(i)}
+            <button key={`${c.id}-${sacudida?.i === i ? sacudida.n : 0}`} disabled={!!p || terminado} onClick={() => colocar(i)}
               aria-label={p ? `${c.texto}: ${p.nombre}` : c.texto}
-              className={`ficha flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl p-1.5 text-center transition backdrop-blur ${p ? 'bg-acierto' : encaja(i) ? 'bg-berry/30 ring-2 ring-berry' : 'bg-tinta/90 enabled:hover:bg-tinta-2'}`}>
+              className={`ficha flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl p-1.5 text-center transition ${p ? 'bg-acierto' : encaja(i) ? 'bg-berry/30 ring-2 ring-berry' : 'bg-tinta enabled:hover:bg-tinta-2'} ${sacudida?.i === i && !p ? 'anim-sacudir' : ''}`}>
               {p ? (
-                <>
+                <span className="anim-sello flex flex-col items-center gap-1">
                   <Retrato src={p.imagen} alt="" size={48} />
                   <span className="line-clamp-2 text-[11px] font-bold leading-tight sm:text-xs">{c.texto}</span>
-                </>
+                </span>
               ) : (
                 <span className="font-display text-xs font-bold leading-tight sm:text-base">{c.texto}</span>
               )}

@@ -1,5 +1,5 @@
 'use client'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { normalizar } from '@/lib/texto'
 import { Retrato } from './Retrato'
 
@@ -19,6 +19,9 @@ export function Buscador<T extends Opcion>({ opciones, excluir, onElegir, deshab
   const [texto, setTexto] = useState('')
   const [activo, setActivo] = useState(0)
   const id = useId()
+  const input = useRef<HTMLInputElement>(null)
+  // Enfoca al montar sin desplazar la página (autoFocus haría saltar la vista en el móvil).
+  useEffect(() => { if (autoFocus) input.current?.focus({ preventScroll: true }) }, [autoFocus])
 
   const indice = useMemo(() => opciones.map((p) => ({ p, n: normalizar(p.nombre), a: (p.alias ?? []).map((x) => ({ x, n: normalizar(x) })) })), [opciones])
 
@@ -60,7 +63,7 @@ export function Buscador<T extends Opcion>({ opciones, excluir, onElegir, deshab
         disabled={deshabilitado}
         value={texto}
         placeholder={placeholder}
-        autoFocus={autoFocus}
+        ref={input}
         onChange={(e) => { setTexto(e.target.value); setActivo(0) }}
         onKeyDown={(e) => {
           if (!abierto) return
@@ -69,7 +72,7 @@ export function Buscador<T extends Opcion>({ opciones, excluir, onElegir, deshab
           if (e.key === 'Enter') { e.preventDefault(); elegir(resultados[activo]) }
           if (e.key === 'Escape') { e.preventDefault(); setTexto('') } // borra la búsqueda sin cerrar el diálogo que la contiene
         }}
-        className="w-full rounded-xl border-2 border-tinta-2 bg-tinta/90 px-4 py-3 text-lg shadow-lg shadow-black/30 backdrop-blur text-papel placeholder:text-niebla/70 focus:border-berry focus-visible:outline-none disabled:opacity-50"
+        className="w-full rounded-xl border-2 border-tinta-2 bg-tinta px-4 py-3 text-lg shadow-lg shadow-black/30 text-papel placeholder:text-niebla/70 focus:border-berry focus-visible:outline-none disabled:opacity-50"
       />
       {abierto && (
         <ul id={`${id}-lista`} role="listbox"

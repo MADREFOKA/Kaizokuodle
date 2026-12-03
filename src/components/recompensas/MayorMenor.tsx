@@ -4,6 +4,7 @@ import { barajar } from '@/lib/azar'
 import { leer, guardar } from '@/lib/guardado'
 import { formatoBerry } from '@/lib/texto'
 import { Cartel } from '../Cartel'
+import { Contador } from '../Contador'
 import { Boton, PanelFinal } from '../ui'
 
 export type ConRecompensa = { id: number; nombre: string; imagen: string | null; recompensa: number; dificultad: number; afiliaciones: string[]; debutArco: string | null }
@@ -55,7 +56,7 @@ export function MayorMenor({ personajes }: { personajes: ConRecompensa[] }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-lg">
-        <p>Racha: <strong className="font-display text-2xl text-berry tabular-nums">{racha}</strong></p>
+        <p>Racha: <strong key={racha} className="anim-latido inline-block font-display text-2xl text-berry tabular-nums">{racha}</strong></p>
         <p className="text-niebla">Récord: <strong className="tabular-nums text-papel">{record}</strong></p>
         <label className="flex cursor-pointer items-center gap-2 text-base text-niebla">
           <input type="checkbox" checked={todos} className="size-4 accent-berry"
@@ -72,13 +73,13 @@ export function MayorMenor({ personajes }: { personajes: ConRecompensa[] }) {
       )}
 
       <div className="flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-stretch">
-        <Cartel nombre={izq.nombre} imagen={izq.imagen}>
+        <div key={izq.id} className="anim-entrar flex w-full max-w-xs"><Cartel nombre={izq.nombre} imagen={izq.imagen}>
           <p className="font-display text-2xl font-extrabold tabular-nums text-berry">{formatoBerry(izq.recompensa)}</p>
-        </Cartel>
+        </Cartel></div>
 
         <p className="self-center font-display text-xl font-bold text-niebla">contra</p>
 
-        <Cartel nombre={der.nombre} imagen={der.imagen} tono={fase === 'pregunta' ? 'normal' : fase}>
+        <div key={der.id} className="anim-entrar flex w-full max-w-xs" style={{ '--i': 2 } as React.CSSProperties}><Cartel nombre={der.nombre} imagen={der.imagen} tono={fase === 'pregunta' ? 'normal' : fase}>
           {fase === 'pregunta' ? (
             <div className="flex w-full flex-col gap-2">
               <p className="text-sm text-niebla">¿Su recompensa es mayor o menor?</p>
@@ -96,9 +97,9 @@ export function MayorMenor({ personajes }: { personajes: ConRecompensa[] }) {
               )}
             </div>
           ) : (
-            <p aria-live="polite" className="font-display text-2xl font-extrabold tabular-nums text-berry">{formatoBerry(der.recompensa)}</p>
+            <p aria-live="polite" className="font-display text-2xl font-extrabold tabular-nums text-berry"><Contador valor={der.recompensa} formato={formatoBerry} /></p>
           )}
-        </Cartel>
+        </Cartel></div>
       </div>
     </div>
   )

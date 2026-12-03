@@ -1,23 +1,31 @@
+import Link from 'next/link'
 import { juego, type IdJuego } from '@/lib/juegos/catalogo'
 import { ComoSeJuega } from './ComoSeJuega'
 import { Icono } from './Icono'
 import { MontarJuego } from './MontarJuego'
 import { BotonEstadisticas } from './Estadisticas'
 
-/** Cabecera común de cada juego (centrada); el juego se monta en el cliente con los datos de datos.json. */
+/** Cabecera compacta de cada juego: el tablero queda a la vista desde el principio, también en el móvil. */
 export function PaginaJuego({ id }: { id: IdJuego }) {
   const j = juego(id)
   return (
     <div className="space-y-6">
-      <header className="mx-auto flex max-w-2xl flex-col items-center text-center">
-        <span className="grid size-16 place-items-center rounded-2xl bg-tinta/80 ring-1 ring-tinta-2 backdrop-blur">
-          <Icono id={id} color={j.color} size={40} />
-        </span>
-        <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{j.nombre}</h1>
-        <p className="mt-2 text-niebla [text-shadow:0_1px_10px_rgb(14_21_48)]">{j.descripcion}</p>
-        <div className="mt-3 flex flex-wrap justify-center gap-2"><ComoSeJuega id={id} /><BotonEstadisticas id={id} /></div>
+      <header className="mx-auto max-w-4xl space-y-3">
+        <Link href="/" className="inline-flex items-center gap-1 text-sm text-niebla hover:text-papel">
+          <span aria-hidden>←</span> Juegos
+        </Link>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklab, ${j.color} 16%, var(--tinta))` }}>
+            <Icono id={id} color={j.color} size={30} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{j.nombre}</h1>
+            <p className="text-sm text-niebla">{j.descripcion}</p>
+          </div>
+          <div className="flex gap-2"><ComoSeJuega id={id} /><BotonEstadisticas id={id} /></div>
+        </div>
       </header>
-      <MontarJuego id={id} />
+      <div className="anim-aparecer"><MontarJuego id={id} /></div>
     </div>
   )
 }

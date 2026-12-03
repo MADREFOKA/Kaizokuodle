@@ -20,7 +20,7 @@ export function Conexiones({ personajes }: { personajes: Personaje[] }) {
   const banco = useMemo(() => bancoDeCondiciones(personajes), [personajes])
   const posible = useMemo(() => !!generarConSemilla('conexiones', hoy(), (r) => generarConexiones(personajes, banco, r)), [personajes, banco])
   return posible ? <ConexionesJuego personajes={personajes} banco={banco} /> : (
-      <p className="mx-auto max-w-xl rounded-2xl bg-tinta/90 p-5 text-center text-niebla">
+      <p className="mx-auto max-w-xl rounded-2xl bg-tinta p-5 text-center text-niebla">
         Con los personajes conocidos hasta tu capítulo no hay datos suficientes para este juego. Prueba con un capítulo más avanzado.
       </p>
   )
@@ -55,6 +55,7 @@ function ConexionesJuego({ personajes, banco }: { personajes: Personaje[]; banco
     if (g !== undefined) actualizar({ ...estado, pistas: [...pistas, g] })
   }
 
+  const [errorN, setErrorN] = useState(0) // cambia en cada fallo para repetir la sacudida
   const alternar = (id: number) => {
     setAviso(null)
     setSeleccion((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length < 4 ? [...s, id] : s))
@@ -72,6 +73,7 @@ function ConexionesJuego({ personajes, banco }: { personajes: Personaje[]; banco
       setSeleccion([])
     } else {
       actualizar({ ...estado, intentos, fallos: estado.fallos + 1 })
+      setErrorN((n) => n + 1)
       setAviso(max === 3 ? 'Te falta uno.' : 'No es un grupo.')
     }
   }
@@ -107,7 +109,7 @@ function ConexionesJuego({ personajes, banco }: { personajes: Personaje[]; banco
       {visibles.map((gi) => {
         const g = grupos[gi]
         return (
-          <section key={gi} className={`ficha rounded-xl px-4 py-3 text-center ${COLORES[gi]} ${terminado && !estado.resueltos.includes(gi) ? 'opacity-75' : ''}`}>
+          <section key={gi} className={`anim-pop ficha rounded-xl px-4 py-3 text-center ${COLORES[gi]} ${terminado && !estado.resueltos.includes(gi) ? 'opacity-75' : ''}`}>
             <p className="font-display text-lg font-extrabold">{g.condicion.texto}</p>
             <p className="text-sm">{g.personajes.map((p) => p.nombre).join(', ')}</p>
           </section>
@@ -120,8 +122,8 @@ function ConexionesJuego({ personajes, banco }: { personajes: Personaje[]; banco
             const p = porId.get(id)!
             const sel = seleccion.includes(id)
             return (
-              <button key={id} aria-pressed={sel} onClick={() => alternar(id)}
-                className={`ficha flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl p-2 text-center transition ${sel ? 'bg-papel text-mar' : 'bg-tinta/90 hover:bg-tinta-2'} backdrop-blur`}>
+              <button key={sel ? `${id}-${errorN}` : id} aria-pressed={sel} onClick={() => alternar(id)}
+                className={`ficha flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl p-2 text-center transition ${sel ? 'bg-papel text-mar motion-safe:-translate-y-0.5 shadow-lg shadow-black/40' : 'bg-tinta hover:bg-tinta-2'} ${sel && errorN ? 'anim-sacudir' : ''}`}>
                 <Retrato src={p.imagen} alt="" size={44} />
                 <span className="text-sm font-bold leading-tight">{p.nombre}</span>
               </button>

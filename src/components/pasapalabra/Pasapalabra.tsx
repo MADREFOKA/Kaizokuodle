@@ -46,6 +46,9 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
   const [aviso, setAviso] = useState<{ ok: boolean; t: string } | null>(null)
   const [copiado, setCopiado] = useState(false)
   const entrada = useRef<HTMLInputElement>(null)
+  const enfocar = useRef(false)
+  // Tras responder o pasar, el campo de la nueva letra recibe el foco (sin mover la página).
+  useEffect(() => { if (enfocar.current) { enfocar.current = false; entrada.current?.focus({ preventScroll: true }) } }, [partida.actual])
 
   const { entradas, marcas, actual, restante } = partida
   const aciertos = marcas.filter((m) => m === 'acierto').length
@@ -70,7 +73,7 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
     const sig = siguiente(m, actual)
     actualizar({ ...partida, marcas: m, respuestas: r, actual: sig === -1 ? actual : sig })
     setTexto('')
-    entrada.current?.focus()
+    enfocar.current = true
   }
 
   const responder = () => {
@@ -125,14 +128,14 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
 
       <div className="relative mx-auto aspect-square w-[min(92vw,420px)]">
         {entradas.map((x, i) => (
-          <span key={x.letra} style={posiciones[i]}
-            className={`absolute grid size-[9.5%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-sm font-extrabold shadow-md shadow-black/40 transition sm:text-base ${color[marcas[i]]} ${i === actual && !terminado ? 'motion-safe:scale-125 ring-2 ring-papel !bg-berry !text-mar' : ''}`}
+          <span key={`${x.letra}-${marcas[i]}`} style={posiciones[i]}
+            className={`absolute grid size-[9.5%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-sm font-extrabold shadow-md shadow-black/40 transition sm:text-base ${marcas[i] === 'acierto' || marcas[i] === 'fallo' ? 'anim-pop' : ''} ${color[marcas[i]]} ${i === actual && !terminado ? 'motion-safe:scale-125 ring-2 ring-papel !bg-berry !text-mar' : ''}`}
             aria-label={`${x.letra}: ${marcas[i]}`}>
             {x.letra}
           </span>
         ))}
-        <div className="absolute inset-[18%] flex flex-col items-center justify-center rounded-full bg-tinta/90 text-center backdrop-blur">
-          <span className={`font-display text-4xl font-extrabold tabular-nums sm:text-5xl ${restante <= 30 ? 'text-fallo' : ''}`} aria-label="Tiempo restante">{min}:{seg}</span>
+        <div className="absolute inset-[18%] flex flex-col items-center justify-center rounded-full bg-tinta text-center">
+          <span key={restante <= 10 ? restante : 'reloj'} className={`font-display text-4xl font-extrabold tabular-nums sm:text-5xl ${restante <= 30 ? 'text-fallo' : ''} ${restante <= 10 && restante > 0 ? 'anim-latido' : ''}`} aria-label="Tiempo restante">{min}:{seg}</span>
           <span className="mt-1 text-sm text-niebla"><strong className="text-acierto">{aciertos}</strong> aciertos</span>
         </div>
       </div>
@@ -145,7 +148,7 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
           {restante <= 0 ? 'Se acabó el tiempo.' : '¡Rosco terminado!'}
         </PanelFinal>
       ) : (
-        <section className="mx-auto max-w-2xl space-y-3 rounded-2xl bg-tinta/90 p-5 backdrop-blur">
+        <section key={actual} className="anim-entrar mx-auto max-w-2xl space-y-3 rounded-2xl bg-tinta p-5">
           <p className="font-display text-lg font-bold text-berry">{e.contiene ? 'Contiene' : 'Empieza por'} la {e.letra}</p>
           <p className="text-lg">{e.definicion}</p>
           {partida.pistas.includes(actual) && (
@@ -155,7 +158,7 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
           )}
           <form className="flex flex-wrap gap-2" onSubmit={(ev) => { ev.preventDefault(); responder() }}>
             <label className="sr-only" htmlFor="respuesta">Respuesta</label>
-            <input id="respuesta" ref={entrada} value={texto} onChange={(ev) => setTexto(ev.target.value)} autoComplete="off" autoFocus
+            <input id="respuesta" ref={entrada} value={texto} onChange={(ev) => setTexto(ev.target.value)} autoComplete="off"
               placeholder="Tu respuesta…"
               className="min-w-0 flex-1 rounded-xl border-2 border-tinta-2 bg-mar px-4 py-2.5 text-lg focus:border-berry focus-visible:outline-none" />
             <Boton type="submit" variante="primario" disabled={!texto.trim()}>Responder</Boton>
@@ -167,12 +170,12 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
         </section>
       )}
 
-      <p aria-live="polite" className={`min-h-6 text-center ${aviso?.ok ? 'text-acierto' : 'text-parcial'}`}>{aviso?.t}</p>
+      <p aria-live="polite" className={`min-h-6 text-center ${aviso?.ok ? 'text-acierto' : 'text-parcial'}`}><span key={aviso?.t} className="anim-pop inline-block">{aviso?.t}</span></p>
 
       {terminado && (
         <ul className="mx-auto grid max-w-3xl gap-2 sm:grid-cols-2">
           {entradas.map((x, i) => (
-            <li key={x.letra} className="flex gap-3 rounded-xl bg-tinta/80 p-3 text-sm">
+            <li key={x.letra} className="flex gap-3 rounded-xl bg-tinta p-3 text-sm">
               <span className={`grid size-8 shrink-0 place-items-center rounded-full font-display font-bold ${color[marcas[i]]}`}>{x.letra}</span>
               <span><strong>{x.respuesta}</strong><span className="block text-niebla">{x.definicion}</span></span>
             </li>

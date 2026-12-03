@@ -85,7 +85,7 @@ export function AdivinaFruta({ frutas, personajes }: { frutas: FrutaJuego[]; per
       </ol>
 
       {p ? (
-        <section className="mx-auto max-w-2xl space-y-4 rounded-2xl bg-tinta/90 p-5 backdrop-blur">
+        <section key={actual} className="anim-entrar mx-auto max-w-2xl space-y-4 rounded-2xl bg-tinta p-5">
           <p className="text-sm text-niebla">Pregunta {actual + 1} de {estado.preguntas.length}</p>
           {p.tipo === 'usuario' ? (
             <div>
@@ -111,7 +111,7 @@ export function AdivinaFruta({ frutas, personajes }: { frutas: FrutaJuego[]; per
               : `Tienes ${INTENTOS} intentos.`}
           </p>
           {pistas(p).slice(0, fallos.length).map((t, i) => (
-            <p key={i} className="rounded-xl bg-berry/15 px-4 py-2 text-sm ring-1 ring-berry/50"><span className="font-bold text-berry">Pista {i + 1}:</span> {t}</p>
+            <p key={i} className="anim-pop rounded-xl bg-berry/15 px-4 py-2 text-sm ring-1 ring-berry/50"><span className="font-bold text-berry">Pista {i + 1}:</span> {t}</p>
           ))}
         </section>
       ) : (
@@ -126,7 +126,7 @@ export function AdivinaFruta({ frutas, personajes }: { frutas: FrutaJuego[]; per
       {estado.preguntas.some((_, i) => cerrada(i)) && (
         <ul className="mx-auto max-w-2xl space-y-2">
           {estado.preguntas.map((q, i) => cerrada(i) && (
-            <li key={i} className={`ficha rounded-xl px-4 py-3 ${acertada(i) ? 'bg-acierto' : 'bg-fallo'}`}>
+            <li key={i} className={`anim-pop ficha rounded-xl px-4 py-3 ${acertada(i) ? 'bg-acierto' : 'bg-fallo'}`}>
               <span className="font-bold">{q.tipo === 'usuario' ? frutaPorId.get(q.frutaId)!.nombre : porId.get(q.personajeId)?.nombre}</span>
               <span className="opacity-90">: {solucion(q)}</span>
             </li>
