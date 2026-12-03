@@ -3,135 +3,154 @@ import { useMemo, useState } from 'react'
 import type { Personaje } from '@/lib/types'
 import { hash } from '@/lib/azar'
 import { leer, guardar } from '@/lib/guardado'
-import { codigoImpostor, leerCodigoImpostor, nuevoCodigo, repartoImpostor, type AjustesImpostor, type Carta } from '@/lib/juegos/multijugador'
+import { limpiarCodigo, nuevoCodigo, repartoImpostor, type AjustesImpostor } from '@/lib/juegos/multijugador'
 import { empieza, ganador, nuevoEstado, recuento, vivos, type Estado } from '@/lib/juegos/impostor'
+import { limpiarNombre, nuevaSala, type Config, type EstadoSala } from '@/lib/juegos/impostorSala'
 import { Retrato } from '../Retrato'
-import { Boton, copiar } from '../ui'
+import { Boton } from '../ui'
+import { Ajustes } from './Ajustes'
+import { PantallaSala, useAnfitrion, useInvitado, VerCarta } from './EnLinea'
 
-type Partida = {
-  modo: 'uno' | 'varios'
-  /** Semilla (un móvil) o código con ajustes (varios móviles). */
-  codigo: string
-  ajustes: AjustesImpostor
-  nombres: string[]
-  /** Varios móviles: quién soy yo en este móvil. */
-  yo: number | null
-  estado: Estado
-}
+/** Partida en un solo móvil que se va pasando. */
+type Partida = { codigo: string; ajustes: AjustesImpostor; nombres: string[]; estado: Estado }
 
-const CLAVE = 'impostor:partida'
-const AJUSTES: AjustesImpostor = { jugadores: 5, impostores: 1, tipo: 'pista', dificultad: 3 }
+type Pantalla =
+  | { t: 'menu' }
+  | { t: 'uno'; partida: Partida }
+  | { t: 'anfitrion'; sala: EstadoSala }
+  | { t: 'invitado'; codigo: string; nombre: string }
+
+const CLAVE = 'impostor:pantalla'
+const CONFIG: Config = { impostores: 1, tipo: 'pista', dificultad: 3 }
 const nombresPorDefecto = (n: number, previos: string[] = []) => [...Array(n).keys()].map((i) => previos[i]?.trim() || `Jugador ${i + 1}`)
 
-/** Enlace para compartir: lleva el código y los nombres (no hace falta servidor). */
-const enlace = (p: Partida) => {
-  const u = new URL(`${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/impostor/`)
-  u.searchParams.set('c', p.codigo)
-  u.searchParams.set('n', p.nombres.join('|'))
-  return u.toString()
+/** Identificador de este móvil: sirve para volver a la sala con el mismo sitio si se corta. */
+function miId() {
+  let id = leer<string>('impostor:id', '')
+  if (!id) { id = nuevoCodigo(12); guardar('impostor:id', id) }
+  return id
 }
 
-/** Si se entra por un enlace compartido, se une directamente a esa partida. */
-function desdeEnlace(): Partida | null {
+/** Código de sala del enlace (?sala=XXXX), si se ha entrado por una invitación. */
+function salaDelEnlace() {
   try {
-    const q = new URLSearchParams(location.search)
-    const c = leerCodigoImpostor(q.get('c') ?? '')
-    if (!c) return null
-    const nombres = nombresPorDefecto(c.ajustes.jugadores, (q.get('n') ?? '').split('|').map((x) => x.slice(0, 20)))
-    history.replaceState(null, '', location.pathname)
-    return { modo: 'varios', codigo: codigoImpostor(c.base, c.ajustes), ajustes: c.ajustes, nombres, yo: null, estado: nuevoEstado() }
-  } catch { return null }
+    const c = limpiarCodigo(new URLSearchParams(location.search).get('sala') ?? '').slice(0, 4)
+    if (c) history.replaceState(null, '', location.pathname)
+    return c.length === 4 ? c : ''
+  } catch { return '' }
 }
 
 export function Impostor({ personajes }: { personajes: Personaje[] }) {
-  const [partida, setPartida] = useState<Partida | null>(() => desdeEnlace() ?? leer<Partida | null>(CLAVE, null))
-  const actualizar = (p: Partida | null) => { setPartida(p); guardar(CLAVE, p) }
-  if (!partida?.estado) return <Preparar onEmpezar={actualizar} />
-  return <Jugar personajes={personajes} partida={partida} actualizar={actualizar} />
+  const [invitacion] = useState(salaDelEnlace)
+  const [pantalla, setPantalla] = useState<Pantalla>(() => {
+    const p = leer<Pantalla>(CLAVE, { t: 'menu' })
+    if (invitacion && !(p.t === 'invitado' && p.codigo === invitacion)) return { t: 'menu' }
+    return p?.t ? p : { t: 'menu' }
+  })
+  const [id] = useState(miId)
+  const ir = (p: Pantalla) => { setPantalla(p); guardar(CLAVE, p) }
+
+  if (pantalla.t === 'uno') return <Jugar personajes={personajes} partida={pantalla.partida} actualizar={(p) => ir(p ? { t: 'uno', partida: p } : { t: 'menu' })} />
+  if (pantalla.t === 'anfitrion') return <SalaAnfitrion key={pantalla.sala.codigo} sala={pantalla.sala} id={id} personajes={personajes} onGuardar={(sala) => guardar(CLAVE, { t: 'anfitrion', sala })} onSalir={() => ir({ t: 'menu' })} />
+  if (pantalla.t === 'invitado') return <SalaInvitado key={pantalla.codigo + pantalla.nombre} codigo={pantalla.codigo} nombre={pantalla.nombre} id={id} onSalir={() => ir({ t: 'menu' })} />
+  return <Menu invitacion={invitacion} id={id} onIr={ir} />
 }
 
-function Preparar({ onEmpezar }: { onEmpezar: (p: Partida) => void }) {
-  const [a, setA] = useState<AjustesImpostor>(() => leer('impostor:ajustes', AJUSTES))
-  const [nombres, setNombres] = useState<string[]>(() => leer<string[]>('impostor:nombres', []))
-  const [codigo, setCodigo] = useState('')
-  const cambiar = (x: Partial<AjustesImpostor>) => {
-    const n = { ...a, ...x }
-    if (n.impostores >= n.jugadores - 1) n.impostores = 1
-    setA(n); guardar('impostor:ajustes', n)
-  }
-  const ponerNombre = (i: number, v: string) => { const n = [...nombres]; n[i] = v.slice(0, 20); setNombres(n); guardar('impostor:nombres', n) }
-  const empezar = (modo: Partida['modo']) => onEmpezar({
-    modo, codigo: modo === 'uno' ? nuevoCodigo(6) : codigoImpostor(nuevoCodigo(), a), ajustes: a,
-    nombres: nombresPorDefecto(a.jugadores, nombres), yo: null, estado: nuevoEstado(),
-  })
-  const unido = leerCodigoImpostor(codigo)
-  const opcion = (activo: boolean) => `rounded-full px-4 py-2 font-bold ring-1 transition ${activo ? 'bg-papel text-mar ring-papel' : 'ring-tinta-2 text-niebla hover:text-papel'}`
+function SalaAnfitrion({ sala, id, personajes, onGuardar, onSalir }: { sala: EstadoSala; id: string; personajes: Personaje[]; onGuardar: (s: EstadoSala) => void; onSalir: () => void }) {
+  const { v, red, enviar } = useAnfitrion(sala, id, personajes, onGuardar)
   return (
-    <div className="mx-auto grid max-w-3xl gap-4 md:grid-cols-[3fr_2fr]">
-      <section className="space-y-4 rounded-2xl bg-tinta p-5">
-        <h2 className="font-display text-xl font-bold">Nueva partida</h2>
+    <>
+      <PantallaSala v={v} red={red} enviar={enviar} codigo={sala.codigo} esAnfitrion onSalir={onSalir} />
+      <p className="mx-auto mt-4 max-w-lg text-center text-xs text-niebla">Eres el anfitrión: no cierres esta página mientras jugáis, la sala vive en tu móvil.</p>
+    </>
+  )
+}
+
+function SalaInvitado({ codigo, nombre, id, onSalir }: { codigo: string; nombre: string; id: string; onSalir: () => void }) {
+  const { v, red, enviar } = useInvitado(codigo, id, nombre)
+  return <PantallaSala v={v} red={red} enviar={enviar} codigo={codigo} esAnfitrion={false} onSalir={onSalir} />
+}
+
+const campo = 'w-full rounded-xl border-2 border-white/10 bg-mar/70 px-3 py-2.5 focus:border-berry focus-visible:outline-none'
+
+function Menu({ invitacion, id, onIr }: { invitacion: string; id: string; onIr: (p: Pantalla) => void }) {
+  const [nombre, setNombre] = useState(() => leer('impostor:minombre', ''))
+  const [codigo, setCodigo] = useState(invitacion)
+  const [config, setConfig] = useState<Config>(() => ({ ...CONFIG, ...leer<Partial<Config>>('impostor:ajustes', {}) }))
+  const [n, setN] = useState(() => Math.min(12, Math.max(3, leer<{ jugadores?: number }>('impostor:ajustes', {}).jugadores ?? 5)))
+  const [nombres, setNombres] = useState<string[]>(() => leer<string[]>('impostor:nombres', []))
+  const [falta, setFalta] = useState(false)
+
+  const limpio = limpiarNombre(nombre)
+  const ponerNombre = (v: string) => { setNombre(v.slice(0, 20)); setFalta(false); guardar('impostor:minombre', v.slice(0, 20)) }
+  const ponerConfig = (c: Config) => { setConfig(c); guardar('impostor:ajustes', { ...c, jugadores: n }) }
+  const ponerN = (x: number) => { setN(x); guardar('impostor:ajustes', { ...config, jugadores: x }) }
+  const ponerJugador = (i: number, v: string) => { const l = [...nombres]; l[i] = v.slice(0, 20); setNombres(l); guardar('impostor:nombres', l) }
+  const conNombre = (f: () => void) => () => { if (!limpio) { setFalta(true); document.getElementById('mi-nombre')?.focus(); return } f() }
+
+  const crear = conNombre(() => onIr({ t: 'anfitrion', sala: nuevaSala(nuevoCodigo(4), { id, nombre: limpio }, config) }))
+  const unirse = conNombre(() => codigo.length === 4 && onIr({ t: 'invitado', codigo, nombre: limpio }))
+  const unMovil = () => {
+    const ajustes = { ...config, jugadores: n, impostores: n >= 6 ? config.impostores : 1 }
+    onIr({ t: 'uno', partida: { codigo: nuevoCodigo(6), ajustes, nombres: nombresPorDefecto(n, nombres), estado: nuevoEstado() } })
+  }
+
+  return (
+    <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1.1fr_1fr]">
+      <section className="panel panel-acento space-y-5 p-5 sm:p-6" style={{ '--acento': '#9aa4c8' } as React.CSSProperties}>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-berry">Recomendado</p>
+          <h2 className="font-display text-2xl font-extrabold">Cada uno en su móvil</h2>
+          <p className="mt-1 text-sm text-niebla">Uno crea la sala y el resto entra con el código. Cada uno ve su carta y vota desde su móvil.</p>
+        </div>
+        <div>
+          <label htmlFor="mi-nombre" className="mb-1.5 block text-sm font-bold">Tu nombre</label>
+          <input id="mi-nombre" value={nombre} onChange={(e) => ponerNombre(e.target.value)} maxLength={20} autoComplete="nickname" enterKeyHint="done"
+            placeholder="Cómo te verán los demás" aria-invalid={falta} aria-describedby={falta ? 'falta-nombre' : undefined} className={campo} />
+          {falta && <p id="falta-nombre" className="mt-1.5 text-sm text-sombrero">Escribe tu nombre para entrar.</p>}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col justify-between gap-3 rounded-2xl bg-mar/50 p-4 ring-1 ring-white/5">
+            <div>
+              <h3 className="font-display text-lg font-bold">Crear sala</h3>
+              <p className="text-sm text-niebla">Te dará un código para pasar a los demás.</p>
+            </div>
+            <Boton variante="primario" onClick={crear}>Crear sala</Boton>
+          </div>
+          <form className="flex flex-col gap-3 rounded-2xl bg-mar/50 p-4 ring-1 ring-white/5" onSubmit={(e) => { e.preventDefault(); unirse() }}>
+            <h3 className="font-display text-lg font-bold"><label htmlFor="codigo-sala">Unirse con código</label></h3>
+            <input id="codigo-sala" value={codigo} onChange={(e) => setCodigo(limpiarCodigo(e.target.value).slice(0, 4))}
+              autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD" inputMode="text"
+              className={`${campo} text-center font-display text-2xl font-extrabold uppercase tracking-[0.3em]`} />
+            <Boton type="submit" variante="acento" disabled={codigo.length !== 4}>Entrar</Boton>
+          </form>
+        </div>
+      </section>
+
+      <section className="panel space-y-5 p-5 sm:p-6">
+        <div>
+          <h2 className="font-display text-2xl font-extrabold">Un solo móvil</h2>
+          <p className="mt-1 text-sm text-niebla">Os vais pasando el móvil para ver las cartas y votar en secreto.</p>
+        </div>
         <fieldset>
           <legend className="mb-2 text-sm text-niebla">Jugadores</legend>
           <div className="flex items-center gap-3">
-            <Boton aria-label="Menos jugadores" disabled={a.jugadores <= 3} onClick={() => cambiar({ jugadores: a.jugadores - 1 })}>−</Boton>
-            <span className="w-10 text-center font-display text-3xl font-extrabold tabular-nums">{a.jugadores}</span>
-            <Boton aria-label="Más jugadores" disabled={a.jugadores >= 12} onClick={() => cambiar({ jugadores: a.jugadores + 1 })}>+</Boton>
+            <Boton aria-label="Menos jugadores" disabled={n <= 3} onClick={() => ponerN(n - 1)}>−</Boton>
+            <span className="w-10 text-center font-display text-3xl font-extrabold tabular-nums">{n}</span>
+            <Boton aria-label="Más jugadores" disabled={n >= 12} onClick={() => ponerN(n + 1)}>+</Boton>
           </div>
           <ol className="mt-3 grid gap-2 sm:grid-cols-2">
-            {[...Array(a.jugadores).keys()].map((i) => (
+            {[...Array(n).keys()].map((i) => (
               <li key={i}>
-                <input value={nombres[i] ?? ''} onChange={(e) => ponerNombre(i, e.target.value)} placeholder={`Jugador ${i + 1}`}
-                  aria-label={`Nombre del jugador ${i + 1}`} autoComplete="off" maxLength={20}
-                  className="w-full rounded-lg border-2 border-tinta-2 bg-mar px-3 py-2 focus:border-berry focus-visible:outline-none" />
+                <input value={nombres[i] ?? ''} onChange={(e) => ponerJugador(i, e.target.value)} placeholder={`Jugador ${i + 1}`}
+                  aria-label={`Nombre del jugador ${i + 1}`} autoComplete="off" maxLength={20} className={campo} />
               </li>
             ))}
           </ol>
         </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-sm text-niebla">Impostores</legend>
-          <div className="flex gap-2">
-            {[1, 2].map((n) => <button key={n} type="button" disabled={n >= a.jugadores - 1} onClick={() => cambiar({ impostores: n })} className={`${opcion(a.impostores === n)} disabled:opacity-30`}>{n}</button>)}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-sm text-niebla">El impostor recibe</legend>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => cambiar({ tipo: 'pista' })} className={opcion(a.tipo === 'pista')}>Una pista</button>
-            <button type="button" onClick={() => cambiar({ tipo: 'parecido' })} className={opcion(a.tipo === 'parecido')}>Un personaje parecido</button>
-          </div>
-          <p className="mt-2 text-sm text-niebla">
-            {a.tipo === 'pista' ? 'Sabe que es el impostor y recibe un dato del personaje.' : 'Recibe otro personaje relacionado y no sabe que es el impostor.'}
-          </p>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-sm text-niebla">Personajes</legend>
-          <div className="flex flex-wrap gap-2">
-            {([[2, 'Muy conocidos'], [3, 'Conocidos'], [5, 'Todos']] as const).map(([d, t]) => (
-              <button key={d} type="button" onClick={() => cambiar({ dificultad: d })} className={opcion(a.dificultad === d)}>{t}</button>
-            ))}
-          </div>
-        </fieldset>
-        <div className="flex flex-wrap gap-2 pt-2">
-          <Boton variante="primario" onClick={() => empezar('uno')}>Jugar con este móvil</Boton>
-          <Boton variante="acento" onClick={() => empezar('varios')}>Cada uno en su móvil</Boton>
-        </div>
+        <Ajustes config={config} maxImpostores={n >= 6 ? 2 : 1} onCambiar={ponerConfig} />
+        <Boton variante="secundario" className="w-full" onClick={unMovil}>Empezar en este móvil</Boton>
       </section>
-      <form className="flex flex-col gap-3 rounded-2xl bg-tinta p-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (unido) onEmpezar({ modo: 'varios', codigo: codigoImpostor(unido.base, unido.ajustes), ajustes: unido.ajustes, nombres: nombresPorDefecto(unido.ajustes.jugadores), yo: null, estado: nuevoEstado() })
-        }}>
-        <h2 className="font-display text-xl font-bold">Unirse</h2>
-        <p className="text-sm text-niebla">Lo más fácil es abrir el enlace que te pasen: ya trae los nombres. También puedes escribir el código.</p>
-        <label htmlFor="codigo-impostor" className="sr-only">Código</label>
-        <input id="codigo-impostor" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9))}
-          autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="QKTR5P1N"
-          className="w-full rounded-xl border-2 border-tinta-2 bg-mar px-3 py-3 text-center font-display text-2xl font-extrabold tracking-[0.2em] focus:border-berry focus-visible:outline-none" />
-        <p className="min-h-5 text-sm text-niebla">
-          {unido ? `${unido.ajustes.jugadores} jugadores · ${unido.ajustes.impostores} impostor${unido.ajustes.impostores > 1 ? 'es' : ''} · ${unido.ajustes.tipo === 'pista' ? 'pista' : 'personaje parecido'}` : codigo.length >= 7 ? 'Ese código no es válido.' : ''}
-        </p>
-        <Boton type="submit" variante="acento" disabled={!unido}>Unirse</Boton>
-      </form>
     </div>
   )
 }
@@ -141,8 +160,6 @@ function Jugar({ personajes, partida, actualizar }: { personajes: Personaje[]; p
   const { ajustes: a, nombres, estado } = partida
   const reparto = useMemo(() => repartoImpostor(personajes, `${partida.codigo}#${estado.partida}`, a), [personajes, partida.codigo, estado.partida, a])
   const [fase, setFase] = useState<'cartas' | 'ronda' | 'votar' | 'resultado'>(() => (estado.ultimo ? 'resultado' : estado.ronda > 1 ? 'ronda' : 'cartas'))
-  const [copiado, setCopiado] = useState(false)
-
   const cambiar = (e: Estado) => actualizar({ ...partida, estado: e })
   const quedan = vivos(a.jugadores, estado)
   const fin = ganador(a.jugadores, reparto.impostores, estado)
@@ -155,46 +172,28 @@ function Jugar({ personajes, partida, actualizar }: { personajes: Personaje[]; p
   const siguienteRonda = () => { cambiar({ ...estado, ronda: estado.ronda + 1, ultimo: null }); setFase('ronda') }
   const otraPartida = () => { cambiar(nuevoEstado(estado.partida + 1)); setFase('cartas') }
 
-  const compartir = async () => {
-    const url = enlace(partida)
-    try {
-      if (navigator.share) { await navigator.share({ title: 'El impostor · Fokagames', url }); return }
-    } catch { return }
-    if (await copiar(url)) { setCopiado(true); setTimeout(() => setCopiado(false), 2000) }
-  }
-
   return (
     <div className="mx-auto max-w-md space-y-4">
-      {partida.modo === 'varios' && (
-        <div className="space-y-2 rounded-2xl bg-tinta px-5 py-3 text-center">
-          <p className="text-niebla">Código <strong className="ml-1 font-display text-2xl font-extrabold tracking-[0.15em] text-berry">{partida.codigo}</strong></p>
-          <Boton variante="acento" onClick={compartir}>{copiado ? 'Enlace copiado' : 'Compartir enlace con los nombres'}</Boton>
-          <p className="text-xs text-niebla">Las votaciones se apuntan en cada móvil: marcad todos al mismo expulsado.</p>
-        </div>
-      )}
       <div className="flex items-center justify-between text-sm text-niebla">
         <span>Partida <strong className="text-papel tabular-nums">{estado.partida}</strong> · Ronda <strong className="text-papel tabular-nums">{estado.ronda}</strong></span>
-        <button type="button" onClick={() => actualizar(null)} className="underline underline-offset-4 hover:text-papel">Cambiar jugadores</button>
+        <button type="button" onClick={() => actualizar(null)} className="underline underline-offset-4 hover:text-papel">Salir</button>
       </div>
 
-      {fase === 'cartas' && (partida.modo === 'uno'
-        ? <PasarMovil nombres={nombres} reparto={reparto} onListo={() => setFase('ronda')} />
-        : <MiCarta partida={partida} reparto={reparto} onYo={(yo) => actualizar({ ...partida, yo })} onListo={() => setFase('ronda')} />)}
+      {fase === 'cartas' && <PasarMovil nombres={nombres} reparto={reparto} onListo={() => setFase('ronda')} />}
 
       {fase === 'ronda' && (
-        <section className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
+        <section className="space-y-4 panel p-6 text-center">
           <p className="font-display text-2xl font-extrabold">Ronda {estado.ronda}</p>
           <p>Empieza <strong className="text-berry">{nombres[habla]}</strong>. Por turnos, decid una palabra o frase sobre vuestro personaje.</p>
           <Jugadores nombres={nombres} estado={estado} />
-          {partida.modo === 'varios' && partida.yo !== null && <MiCartaRapida carta={reparto.carta(partida.yo)} />}
           <Boton variante="primario" className="w-full" onClick={() => setFase('votar')}>Votar</Boton>
         </section>
       )}
 
-      {fase === 'votar' && <Votacion nombres={nombres} quedan={quedan} secreta={partida.modo === 'uno'} onExpulsar={expulsar} onVolver={() => setFase('ronda')} />}
+      {fase === 'votar' && <Votacion nombres={nombres} quedan={quedan} secreta onExpulsar={expulsar} onVolver={() => setFase('ronda')} />}
 
       {fase === 'resultado' && estado.ultimo && (
-        <section aria-live="polite" className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
+        <section aria-live="polite" className="space-y-4 panel p-6 text-center">
           {estado.ultimo.expulsado === null ? (
             <p className="font-display text-2xl font-extrabold">Empate entre {estado.ultimo.empatados?.map((i) => nombres[i]).join(' y ')}: no sale nadie</p>
           ) : reparto.impostores.has(estado.ultimo.expulsado) ? (
@@ -227,7 +226,7 @@ function PasarMovil({ nombres, reparto, onListo }: { nombres: string[]; reparto:
   const [turno, setTurno] = useState(0)
   const [visible, setVisible] = useState(false)
   return (
-    <section className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
+    <section className="space-y-4 panel p-6 text-center">
       <p className="font-display text-2xl font-extrabold">{nombres[turno]}</p>
       {visible ? (
         <>
@@ -247,42 +246,6 @@ function PasarMovil({ nombres, reparto, onListo }: { nombres: string[]; reparto:
   )
 }
 
-/** Varios móviles: cada uno elige su nombre y ve solo su carta. */
-function MiCarta({ partida, reparto, onYo, onListo }: { partida: Partida; reparto: ReturnType<typeof repartoImpostor>; onYo: (i: number | null) => void; onListo: () => void }) {
-  const [visible, setVisible] = useState(false)
-  if (partida.yo === null) {
-    return (
-      <section className="space-y-3 rounded-2xl bg-tinta p-5 text-center">
-        <p className="text-lg">¿Quién eres?</p>
-        <div className="grid grid-cols-2 gap-2">
-          {partida.nombres.map((n, i) => <Boton key={i} onClick={() => onYo(i)}>{n}</Boton>)}
-        </div>
-      </section>
-    )
-  }
-  return (
-    <section className="space-y-4 rounded-2xl bg-tinta p-6 text-center">
-      <p className="font-display text-2xl font-extrabold">{partida.nombres[partida.yo]}
-        <button type="button" onClick={() => onYo(null)} className="ml-3 align-middle text-sm font-normal text-niebla underline">cambiar</button>
-      </p>
-      {visible ? <VerCarta carta={reparto.carta(partida.yo)} /> : <p className="text-niebla">Que nadie más mire tu pantalla.</p>}
-      <Boton variante={visible ? 'secundario' : 'acento'} className="w-full" onClick={() => setVisible((v) => !v)}>{visible ? 'Tapar' : 'Ver mi carta'}</Boton>
-      <Boton variante="primario" className="w-full" onClick={onListo}>Ya la he visto: empezar</Boton>
-    </section>
-  )
-}
-
-/** Recordatorio de tu carta durante las rondas (varios móviles), tapado por defecto. */
-function MiCartaRapida({ carta }: { carta: Carta }) {
-  const [ver, setVer] = useState(false)
-  return (
-    <div>
-      <button type="button" onClick={() => setVer((v) => !v)} className="text-sm text-niebla underline underline-offset-4 hover:text-papel">{ver ? 'Tapar mi carta' : 'Volver a ver mi carta'}</button>
-      {ver && <div className="mt-2"><VerCarta carta={carta} /></div>}
-    </div>
-  )
-}
-
 function Votacion({ nombres, quedan, secreta, onExpulsar, onVolver }: {
   nombres: string[]; quedan: number[]; secreta: boolean; onExpulsar: (r: { expulsado: number | null; empatados?: number[] }) => void; onVolver: () => void
 }) {
@@ -293,7 +256,7 @@ function Votacion({ nombres, quedan, secreta, onExpulsar, onVolver }: {
 
   if (modo === 'elegir') {
     return (
-      <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
+      <section className="space-y-3 panel p-6 text-center">
         <p className="font-display text-2xl font-extrabold">¿Cómo votáis?</p>
         <Boton variante="primario" className="w-full" onClick={() => setModo('secreta')}>En secreto, pasando el móvil</Boton>
         <Boton className="w-full" onClick={() => setModo('directa')}>Ya hemos votado en voz alta</Boton>
@@ -304,7 +267,7 @@ function Votacion({ nombres, quedan, secreta, onExpulsar, onVolver }: {
 
   if (modo === 'directa') {
     return (
-      <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
+      <section className="space-y-3 panel p-6 text-center">
         <p className="font-display text-2xl font-extrabold">¿A quién expulsáis?</p>
         <div className="grid grid-cols-2 gap-2">
           {quedan.map((i) => <Boton key={i} onClick={() => onExpulsar({ expulsado: i })}>{nombres[i]}</Boton>)}
@@ -318,14 +281,14 @@ function Votacion({ nombres, quedan, secreta, onExpulsar, onVolver }: {
   // Votación secreta: cada jugador vivo vota en su turno, sin ver los votos anteriores.
   if (votante === undefined) {
     return (
-      <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
+      <section className="space-y-3 panel p-6 text-center">
         <p className="font-display text-2xl font-extrabold">Han votado todos</p>
         <Boton variante="primario" className="w-full" onClick={() => onExpulsar(recuento(votos))}>Ver resultado</Boton>
       </section>
     )
   }
   return (
-    <section className="space-y-3 rounded-2xl bg-tinta p-6 text-center">
+    <section className="space-y-3 panel p-6 text-center">
       <p className="font-display text-2xl font-extrabold">Vota {nombres[votante]}</p>
       {!visto ? (
         <Boton variante="acento" className="w-full" onClick={() => setVisto(true)}>Soy {nombres[votante]}: votar</Boton>
@@ -370,21 +333,3 @@ function Final({ ganan, nombres, reparto, onOtra }: { ganan: 'inocentes' | 'impo
   )
 }
 
-function VerCarta({ carta }: { carta: Carta }) {
-  if (carta.pista) {
-    return (
-      <div className="anim-carta space-y-2 rounded-2xl bg-sombrero/20 p-5 ring-2 ring-sombrero">
-        <p className="font-display text-3xl font-extrabold text-sombrero">Eres el impostor</p>
-        <p className="text-lg">Pista: {carta.pista}</p>
-        <p className="text-sm text-niebla">Disimula y averigua el personaje por lo que digan los demás.</p>
-      </div>
-    )
-  }
-  return (
-    <div className="anim-carta flex flex-col items-center gap-3 rounded-2xl bg-mar/60 p-5">
-      <Retrato src={carta.personaje?.imagen ?? null} alt="" size={120} />
-      <p className="font-display text-3xl font-extrabold">{carta.personaje?.nombre}</p>
-      <p className="text-sm text-niebla">Describe a tu personaje sin decir su nombre.</p>
-    </div>
-  )
-}

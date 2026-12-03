@@ -3,9 +3,9 @@ import { useState, type ButtonHTMLAttributes } from 'react'
 
 type Variante = 'primario' | 'acento' | 'secundario'
 const estilos: Record<Variante, string> = {
-  primario: 'bg-sombrero text-papel shadow-sm shadow-black/30 hover:brightness-110',
-  acento: 'bg-berry text-mar shadow-sm shadow-black/30 hover:brightness-110',
-  secundario: 'bg-tinta text-papel ring-1 ring-tinta-2 hover:bg-tinta-2',
+  primario: 'boton-atardecer text-papel hover:brightness-110',
+  acento: 'bg-gradient-to-b from-[#ffd27a] to-berry text-mar shadow-md shadow-berry/25 hover:brightness-105',
+  secundario: 'bg-white/[0.06] text-papel ring-1 ring-white/12 hover:bg-white/[0.11]',
 }
 
 export function Boton({ variante = 'secundario', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante }) {
@@ -21,10 +21,10 @@ export type Modo = 'diario' | 'libre'
 
 export function SelectorModo({ modo, onCambiar }: { modo: Modo; onCambiar: (m: Modo) => void }) {
   return (
-    <div role="tablist" aria-label="Modo de juego" className="inline-flex rounded-xl bg-tinta p-1 ring-1 ring-tinta-2">
+    <div role="tablist" aria-label="Modo de juego" className="inline-flex rounded-xl bg-black/25 p-1 ring-1 ring-white/10 backdrop-blur">
       {(['diario', 'libre'] as const).map((m) => (
         <button key={m} role="tab" aria-selected={modo === m} onClick={() => m !== modo && onCambiar(m)}
-          className={`rounded-lg px-4 py-1.5 font-display text-sm font-bold sm:text-base ${modo === m ? 'bg-papel text-mar' : 'text-niebla hover:text-papel'}`}>
+          className={`rounded-lg px-4 py-1.5 font-display text-sm font-bold sm:text-base ${modo === m ? 'bg-papel text-mar shadow' : 'text-niebla hover:text-papel'}`}>
           {m === 'diario' ? 'Reto diario' : 'Partida libre'}
         </button>
       ))}
@@ -35,7 +35,7 @@ export function SelectorModo({ modo, onCambiar }: { modo: Modo; onCambiar: (m: M
 /** Recuadro de fin de partida. */
 export function PanelFinal({ titulo, children, acciones, icono }: { titulo: string; children?: React.ReactNode; acciones?: React.ReactNode; icono?: React.ReactNode }) {
   return (
-    <section aria-live="polite" className="anim-pop mx-auto flex w-full max-w-2xl flex-col items-center gap-4 rounded-2xl border border-berry/50 bg-tinta p-5 text-center shadow-lg shadow-black/30 sm:flex-row sm:text-left">
+    <section aria-live="polite" className="anim-pop panel panel-acento mx-auto flex w-full max-w-2xl flex-col items-center gap-4 p-5 text-center shadow-lg shadow-black/30 sm:flex-row sm:text-left">
       {icono}
       <div className="flex-1">
         <p className="font-display text-2xl font-extrabold">{titulo}</p>

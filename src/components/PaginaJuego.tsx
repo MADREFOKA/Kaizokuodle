@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { juego, type IdJuego } from '@/lib/juegos/catalogo'
 import { ComoSeJuega } from './ComoSeJuega'
 import { Icono } from './Icono'
+import { Fondo } from './Fondo'
 import { MontarJuego } from './MontarJuego'
 import { BotonEstadisticas } from './Estadisticas'
 
@@ -10,15 +11,15 @@ export function PaginaJuego({ id }: { id: IdJuego }) {
   const j = juego(id)
   return (
     <div className="space-y-6">
-      <header className="mx-auto max-w-4xl space-y-3">
-        <Link href="/" className="inline-flex items-center gap-1 text-sm text-niebla hover:text-papel">
-          <span aria-hidden>←</span> Juegos
-        </Link>
+      <header className="panel panel-acento mx-auto max-w-4xl p-4 sm:p-5" style={{ '--acento': j.color } as React.CSSProperties}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklab, ${j.color} 16%, var(--tinta))` }}>
-            <Icono id={id} color={j.color} size={30} />
+          <span className="azulejo grid size-14 shrink-0 place-items-center rounded-2xl">
+            <Icono id={id} color={j.color} size={34} />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-56">
+            <Link href="/" className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-niebla hover:text-papel">
+              <span aria-hidden>←</span> Juegos
+            </Link>
             <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{j.nombre}</h1>
             <p className="text-sm text-niebla">{j.descripcion}</p>
           </div>
@@ -26,6 +27,7 @@ export function PaginaJuego({ id }: { id: IdJuego }) {
         </div>
       </header>
       <div className="anim-aparecer"><MontarJuego id={id} /></div>
+      <Fondo suave />
     </div>
   )
 }

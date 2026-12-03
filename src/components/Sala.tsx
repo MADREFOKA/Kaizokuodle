@@ -10,13 +10,13 @@ export function Sala({ onEntrar, extra, texto }: { onEntrar: (codigo: string) =>
   const valido = limpiarCodigo(codigo).length === 4
   return (
     <div className="mx-auto grid max-w-2xl gap-4 sm:grid-cols-2">
-      <section className="flex flex-col gap-3 rounded-2xl bg-tinta p-5">
+      <section className="flex flex-col gap-3 panel p-5">
         <h2 className="font-display text-xl font-bold">Crear partida</h2>
         <p className="flex-1 text-sm text-niebla">{texto}</p>
         {extra}
         <Boton variante="primario" onClick={() => onEntrar(nuevoCodigo())}>Crear partida</Boton>
       </section>
-      <form className="flex flex-col gap-3 rounded-2xl bg-tinta p-5"
+      <form className="flex flex-col gap-3 panel p-5"
         onSubmit={(e) => { e.preventDefault(); if (valido) onEntrar(limpiarCodigo(codigo)) }}>
         <h2 className="font-display text-xl font-bold">Unirse</h2>
         <label htmlFor={id} className="flex-1 text-sm text-niebla">Escribe el código que te diga quien ha creado la partida.</label>
@@ -33,7 +33,7 @@ export function Sala({ onEntrar, extra, texto }: { onEntrar: (codigo: string) =>
 export function CabeceraSala({ codigo, onSalir, children }: { codigo: string; onSalir: () => void; children?: React.ReactNode }) {
   const [confirmar, setConfirmar] = useState(false)
   return (
-    <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl bg-tinta px-5 py-3">
+    <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 panel px-5 py-3">
       <p className="text-niebla">Código <strong className="ml-1 font-display text-2xl font-extrabold tracking-[0.25em] text-berry">{codigo}</strong></p>
       {children}
       {confirmar ? (

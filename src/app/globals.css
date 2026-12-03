@@ -1,17 +1,19 @@
 @import "tailwindcss";
 
-/* Paleta: azul de altamar, superficies sólidas y un único acento oro (Berry) */
+/* Paleta: noche en altamar con atardecer; acentos sombrero (rojo) y Berry (oro) */
 :root {
-  --mar: #0b1322;        /* fondo de página */
-  --tinta: #131d32;      /* superficies */
-  --tinta-2: #24314f;    /* bordes y superficies elevadas */
-  --papel: #eef2f8;      /* texto principal */
-  --niebla: #9ba9c2;     /* texto secundario */
-  --sombrero: #e0343f;   /* acción principal */
-  --berry: #f5b83d;      /* oro: foco, cifras */
-  --acierto: #2e9e6a;
-  --parcial: #e3a33a;
-  --fallo: #b93a46;
+  --mar: #0b1029;        /* fondo de página */
+  --tinta: #182150;      /* superficies */
+  --tinta-2: #2c3870;    /* bordes y superficies elevadas */
+  --papel: #f1f3fb;      /* texto principal */
+  --niebla: #a6b0d4;     /* texto secundario */
+  --sombrero: #e8394a;   /* acción principal */
+  --berry: #f7bd45;      /* oro: foco, cifras */
+  --acierto: #2fa872;
+  --parcial: #e9a93c;
+  --fallo: #c23d4f;
+  --atardecer: #ff8a4c;
+  --violeta: #8b5cf6;
 }
 
 @theme inline {
@@ -34,13 +36,79 @@ html {
 }
 
 body {
-  /* Un único resplandor tenue arriba; el resto, color liso */
+  /* Cielo nocturno: resplandor del atardecer arriba, violeta a un lado y azul profundo abajo */
   background:
-    radial-gradient(70rem 26rem at 50% -8rem, rgb(46 92 160 / 0.28), transparent 70%),
-    var(--mar);
-  background-repeat: no-repeat;
+    radial-gradient(60rem 34rem at 85% -6rem, rgb(255 138 76 / 0.22), transparent 65%),
+    radial-gradient(50rem 40rem at -10% 20rem, rgb(139 92 246 / 0.16), transparent 70%),
+    radial-gradient(60rem 40rem at 110% 70%, rgb(46 120 200 / 0.14), transparent 70%),
+    linear-gradient(180deg, #121845 0%, var(--mar) 38rem, #0a0e26 100%);
+  background-color: var(--mar);
   color: var(--papel);
   font-family: var(--font-sans);
+}
+
+@layer components {
+/* Paneles de cristal sobre el cielo: degradado, borde de luz y sombra profunda */
+.panel {
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(160deg, color-mix(in oklab, var(--acento, #6d7bd6) 14%, transparent), transparent 55%),
+    linear-gradient(180deg, rgb(34 44 100 / 0.82), rgb(20 26 66 / 0.88));
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 22px 44px -22px rgb(0 0 0 / 0.75);
+  backdrop-filter: blur(12px);
+}
+/* Panel con línea de color arriba (el color de cada juego) */
+.panel-acento { position: relative; overflow: clip; }
+.panel-acento::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+  background: linear-gradient(90deg, var(--acento, var(--berry)), color-mix(in oklab, var(--acento, var(--berry)) 30%, var(--atardecer)));
+}
+
+/* Texto con degradado de atardecer (títulos) */
+.texto-atardecer {
+  background: linear-gradient(100deg, #ffd27a 0%, var(--atardecer) 45%, var(--sombrero) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Tarjeta de juego en la portada: resplandor del color del juego y marca de agua del icono */
+.tarjeta {
+  position: relative; overflow: clip; isolation: isolate;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(22rem 12rem at 100% 0%, color-mix(in oklab, var(--acento) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, rgb(34 44 100 / 0.8), rgb(18 24 62 / 0.9));
+  border: 1px solid color-mix(in oklab, var(--acento) 22%, rgb(255 255 255 / 0.06));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 36px -20px rgb(0 0 0 / 0.8);
+  transition: border-color 200ms ease-out, box-shadow 200ms ease-out, translate 200ms ease-out;
+}
+.tarjeta:hover, .tarjeta:focus-visible {
+  border-color: color-mix(in oklab, var(--acento) 70%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 22px 44px -18px color-mix(in oklab, var(--acento) 55%, transparent);
+  @media (prefers-reduced-motion: no-preference) { translate: 0 -3px; }
+}
+.tarjeta .marca { transition: rotate 300ms ease-out, opacity 300ms ease-out; }
+.tarjeta:hover .marca { opacity: 0.16; @media (prefers-reduced-motion: no-preference) { rotate: -8deg; } }
+
+/* Azulejo del icono de cada juego */
+.azulejo {
+  background: linear-gradient(145deg, color-mix(in oklab, var(--acento) 38%, transparent), color-mix(in oklab, var(--acento) 12%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--acento) 45%, transparent), 0 8px 20px -8px color-mix(in oklab, var(--acento) 70%, transparent);
+}
+
+/* Botón principal con degradado de atardecer */
+.boton-atardecer {
+  background: linear-gradient(100deg, var(--sombrero), #f0603f 60%, var(--atardecer));
+  box-shadow: 0 10px 24px -10px rgb(232 57 74 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+/* Dorso de carta (El impostor, Quién es quién) */
+.carta-dorso {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 10px, transparent 10px 20px),
+    linear-gradient(135deg, var(--sombrero), #7a2a5e);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.15);
+}
 }
 
 @layer base {
@@ -123,9 +191,14 @@ dialog[open]::backdrop {
   .anim-caer { animation: caer 420ms cubic-bezier(0.3, 0.8, 0.3, 1) both; }
   .anim-latido { animation: latido 420ms ease-in-out; }
   .anim-carta { animation: girar-carta 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .anim-pulso { animation: pulso 1.6s ease-in-out infinite; }
+  .anim-flotar { animation: flotar 6s ease-in-out infinite; }
 }
+@keyframes pulso { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: 0.35; scale: 0.8; } }
+@keyframes flotar { 0%, 100% { translate: 0 0; rotate: -1deg; } 50% { translate: 0 -5px; rotate: 1.5deg; } }
 
 /* Casilla de juego: canto inferior sutil para que se lea como pieza */
 .ficha {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.06), transparent 60%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.25);
 }

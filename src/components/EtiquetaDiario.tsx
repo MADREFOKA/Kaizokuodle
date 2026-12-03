@@ -11,12 +11,12 @@ export function EtiquetaDiario({ id, color }: { id: IdJuego; color: string }) {
   const hecho = useJugadoHoy(id)
   const record = useSyncExternalStore(() => () => {}, () => leer('recompensas:record', 0), () => 0)
   if (id === 'recompensas') {
-    return record ? <span className="rounded-md bg-mar/60 px-2 py-0.5 text-xs font-bold text-niebla">Récord: <span style={{ color }}>{record}</span></span> : null
+    return record ? <span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-bold text-niebla">Récord: <span style={{ color }}>{record}</span></span> : null
   }
   return hecho ? (
     <span className="rounded-md px-2 py-0.5 text-xs font-bold text-mar" style={{ background: color }}>✓ Hecho hoy</span>
   ) : (
-    <span className="rounded-md bg-mar/60 px-2 py-0.5 text-xs font-bold text-niebla">Reto de hoy</span>
+    <span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-bold text-niebla">Reto de hoy</span>
   )
 }
 
@@ -41,12 +41,12 @@ export function ProgresoHoy() {
           <span>Retos de hoy</span>
           <span className="tabular-nums"><strong className="text-papel">{hechos.length}</strong> de {total}</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-tinta ring-1 ring-tinta-2" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechos.length} aria-label="Retos de hoy completados">
-          <div className="h-full rounded-full bg-berry transition-[width] duration-500" style={{ width: `${(hechos.length / total) * 100}%` }} />
+        <div className="h-2.5 overflow-hidden rounded-full bg-black/30 ring-1 ring-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechos.length} aria-label="Retos de hoy completados">
+          <div className="h-full rounded-full bg-gradient-to-r from-berry to-[var(--atardecer)] transition-[width] duration-500" style={{ width: `${(hechos.length / total) * 100}%` }} />
         </div>
       </div>
       {siguiente ? (
-        <Link href={siguiente.ruta} className="rounded-xl bg-sombrero px-6 py-3 font-display text-lg font-bold text-papel shadow-sm shadow-black/30 hover:brightness-110">
+        <Link href={siguiente.ruta} className="boton-atardecer rounded-2xl px-7 py-3.5 font-display text-lg font-bold text-papel hover:brightness-110">
           {hechos.length ? `Seguir con ${siguiente.nombre}` : `Empezar con ${siguiente.nombre}`}
         </Link>
       ) : (

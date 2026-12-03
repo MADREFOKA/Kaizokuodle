@@ -85,7 +85,7 @@ export function AdivinaFruta({ frutas, personajes }: { frutas: FrutaJuego[]; per
       </ol>
 
       {p ? (
-        <section key={actual} className="anim-entrar mx-auto max-w-2xl space-y-4 rounded-2xl bg-tinta p-5">
+        <section key={actual} className="anim-entrar mx-auto max-w-2xl space-y-4 panel p-5">
           <p className="text-sm text-niebla">Pregunta {actual + 1} de {estado.preguntas.length}</p>
           {p.tipo === 'usuario' ? (
             <div>

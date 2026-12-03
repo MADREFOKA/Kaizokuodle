@@ -29,3 +29,10 @@ Para añadir un juego: lógica en `src/lib/juegos/<juego>.ts`, componente en `sr
 `catalogo.ts` (con reglas y pistas), en `MontarJuego.tsx` y su `src/app/<juego>/page.tsx`.
 
 El código anterior (Kaizokuodle con JSON) sigue en el historial de git, commit `cbc6ada`.
+
+## El impostor en línea
+
+La sala usa conexiones directas entre móviles (WebRTC) con [PeerJS](https://peerjs.com). El servidor público
+gratuito de PeerJS solo presenta a los móviles; no hace falta cuenta ni servidor propio. El móvil que crea la
+sala guarda la partida, así que tiene que seguir con la página abierta. Para usar otro servidor de PeerJS:
+`NEXT_PUBLIC_PEER_HOST`, `NEXT_PUBLIC_PEER_PORT`, `NEXT_PUBLIC_PEER_PATH`, `NEXT_PUBLIC_PEER_SECURE`.

@@ -20,7 +20,7 @@ export function Conexiones({ personajes }: { personajes: Personaje[] }) {
   const banco = useMemo(() => bancoDeCondiciones(personajes), [personajes])
   const posible = useMemo(() => !!generarConSemilla('conexiones', hoy(), (r) => generarConexiones(personajes, banco, r)), [personajes, banco])
   return posible ? <ConexionesJuego personajes={personajes} banco={banco} /> : (
-      <p className="mx-auto max-w-xl rounded-2xl bg-tinta p-5 text-center text-niebla">
+      <p className="mx-auto max-w-xl panel p-5 text-center text-niebla">
         Con los personajes conocidos hasta tu capítulo no hay datos suficientes para este juego. Prueba con un capítulo más avanzado.
       </p>
   )

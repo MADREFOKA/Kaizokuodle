@@ -43,7 +43,7 @@ export function Modal({ abierto, onCerrar, titulo, children }: { abierto: boolea
   return (
     <dialog ref={ref} onClose={onCerrar} aria-labelledby={idTitulo}
       {...{ closedby: 'any' }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] overflow-visible rounded-2xl border border-tinta-2 bg-tinta p-5 text-left text-papel shadow-2xl shadow-black/50">
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] overflow-visible panel p-5 text-left text-papel shadow-2xl shadow-black/50">
       <div className="mb-4 flex items-start justify-between gap-4">
         <h1 id={idTitulo} className="font-display text-xl font-bold leading-tight">{titulo}</h1>
         <button type="button" onClick={() => ref.current?.close()} aria-label="Cerrar" className="-m-1 grid size-8 shrink-0 place-items-center rounded-lg text-niebla hover:bg-tinta-2 hover:text-papel">✕</button>

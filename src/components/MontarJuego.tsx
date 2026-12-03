@@ -42,7 +42,7 @@ export function MontarJuego({ id }: { id: IdJuego }) {
   const visibles = useMemo(() => (datos ? datosHasta(datos, capitulo) : null), [datos, capitulo])
 
   if (error) return <p className="text-center text-parcial">No se han podido cargar los datos. Recarga la página.</p>
-  if (!visibles) return <div className="mx-auto h-28 max-w-2xl animate-pulse rounded-2xl bg-tinta" aria-label="Cargando" />
+  if (!visibles) return <div className="mx-auto h-28 max-w-2xl animate-pulse panel" aria-label="Cargando" />
   fijarCapitulo(capitulo)
   return (
     <div className="space-y-6">

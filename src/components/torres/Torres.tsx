@@ -68,7 +68,7 @@ function ElegirTematica({ normales, dificiles, onElegir }: { normales: Condicion
   const pestanas = [['normal', 'Normales'], ['dificil', 'Difíciles'], ['propia', 'Propia']] as const
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div className="rounded-2xl bg-tinta p-5 text-center">
+      <div className="panel p-5 text-center">
         <p className="text-lg">Elige en secreto la temática de tu torre. Que no te vea el rival.</p>
         <div role="tablist" aria-label="Tipo de temática" className="mt-3 inline-flex rounded-full bg-mar/70 p-1">
           {pestanas.map(([v, t]) => (
@@ -86,7 +86,7 @@ function ElegirTematica({ normales, dificiles, onElegir }: { normales: Condicion
         )}
       </div>
       {tipo === 'propia' ? (
-        <form className="space-y-3 rounded-2xl bg-tinta p-5" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) onElegir(PROPIA + texto.trim()) }}>
+        <form className="space-y-3 panel p-5" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) onElegir(PROPIA + texto.trim()) }}>
           <label htmlFor="propia" className="text-sm text-niebla">Tu temática</label>
           <div className="flex gap-2">
             <input id="propia" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={80} placeholder="Por ejemplo: Es rubio" autoComplete="off"
@@ -133,12 +133,12 @@ function MiTorre({ tematica, jugadas, porId, personajes, onJugar }: {
     <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1fr_auto]">
       <div className="space-y-4">
         <button type="button" onClick={() => setVer((v) => !v)}
-          className="w-full rounded-2xl bg-tinta p-4 text-left ring-2 ring-berry/60">
+          className="w-full panel p-4 text-left ring-2 ring-berry/60">
           <span className="block text-xs text-niebla">Tu temática {ver ? '(pulsa para ocultar)' : '(pulsa para ver)'}</span>
           <span className="font-display text-xl font-bold">{ver ? texto : '• • • • • • •'}</span>
           {propia && <span className="mt-1 block text-xs text-niebla">Temática propia: decides tú si cada personaje entra.</span>}
         </button>
-        <div className="rounded-2xl bg-tinta p-4">
+        <div className="panel p-4">
           {pendiente ? (
             <div className="flex flex-wrap items-center gap-3">
               <Retrato src={pendiente.imagen} alt="" size={48} />
@@ -174,7 +174,7 @@ function TorreRival({ tematicas, jugadas, porId, personajes, onCambiar }: {
   return (
     <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1fr_auto]">
       <div className="space-y-4">
-        <div className="rounded-2xl bg-tinta p-4">
+        <div className="panel p-4">
           {pendiente ? (
             <div className="flex flex-wrap items-center gap-3">
               <Retrato src={pendiente.imagen} alt="" size={48} />
@@ -196,7 +196,7 @@ function TorreRival({ tematicas, jugadas, porId, personajes, onCambiar }: {
           </button>
         )}
         <Descartes jugadas={jugadas} porId={porId} />
-        <div className="rounded-2xl bg-tinta p-4">
+        <div className="panel p-4">
           <div className="flex items-center justify-between gap-3">
             <p>💡 <strong className="tabular-nums">{posibles.length}</strong> {posibles.length === 1 ? 'temática encaja' : 'temáticas encajan'} con lo que has apuntado.
               <span className="block text-xs text-niebla">Si tu rival ha escrito una temática propia, aquí no aparece.</span></p>

@@ -148,7 +148,7 @@ export function Pasapalabra({ roscos, personajes }: { roscos: Rosco[]; personaje
           {restante <= 0 ? 'Se acabó el tiempo.' : '¡Rosco terminado!'}
         </PanelFinal>
       ) : (
-        <section key={actual} className="anim-entrar mx-auto max-w-2xl space-y-3 rounded-2xl bg-tinta p-5">
+        <section key={actual} className="anim-entrar mx-auto max-w-2xl space-y-3 panel p-5">
           <p className="font-display text-lg font-bold text-berry">{e.contiene ? 'Contiene' : 'Empieza por'} la {e.letra}</p>
           <p className="text-lg">{e.definicion}</p>
           {partida.pistas.includes(actual) && (

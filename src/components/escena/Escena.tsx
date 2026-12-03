@@ -18,7 +18,7 @@ const numeroDeDia = (fecha: string) => Math.floor(Date.parse(`${fecha}T12:00:00Z
 
 export function Escena({ escenas, personajes }: { escenas: TEscena[]; personajes: Personaje[] }) {
   if (!escenas.length) {
-    return <p className="mx-auto max-w-xl rounded-2xl bg-tinta p-5 text-center text-niebla">Todavía no hay escenas disponibles. Vuelve pronto.</p>
+    return <p className="mx-auto max-w-xl panel p-5 text-center text-niebla">Todavía no hay escenas disponibles. Vuelve pronto.</p>
   }
   return <EscenaJuego escenas={escenas} personajes={personajes} />
 }

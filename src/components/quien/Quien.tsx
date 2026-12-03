@@ -67,7 +67,7 @@ function Tablero({ personajes, partida, actualizar }: { personajes: Personaje[];
 
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-3">
         <button type="button" onClick={() => setMostrarSecreto((v) => !v)}
-          className="flex items-center gap-3 rounded-2xl bg-tinta py-2 pl-2 pr-4 ring-2 ring-berry/60">
+          className="flex items-center gap-3 panel py-2 pl-2 pr-4 ring-2 ring-berry/60">
           {mostrarSecreto ? <Retrato src={secreto.imagen} alt="" size={44} /> : <span className="grid size-11 place-items-center rounded-md bg-tinta-2 font-display text-xl">?</span>}
           <span className="text-left leading-tight">
             <span className="block text-xs text-niebla">Tu personaje {mostrarSecreto ? '(pulsa para ocultar)' : '(pulsa para ver)'}</span>
@@ -94,7 +94,7 @@ function Tablero({ personajes, partida, actualizar }: { personajes: Personaje[];
       )}
 
       {partida.apuntes.length > 0 && (
-        <details className="mx-auto max-w-2xl rounded-2xl bg-tinta p-4">
+        <details className="mx-auto max-w-2xl panel p-4">
           <summary className="cursor-pointer font-bold">Tus preguntas ({partida.apuntes.length})</summary>
           <ul className="mt-2 space-y-1 text-sm">
             {partida.apuntes.map((a, i) => <li key={i}>{a.p} <strong className={a.si ? 'text-acierto' : 'text-fallo'}>{a.si ? 'Sí' : 'No'}</strong></li>)}
