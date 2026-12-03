@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import type { Personaje } from '@/lib/types'
 import { leer, guardar } from '@/lib/guardado'
 import { bancoDeCondiciones, type Condicion } from '@/lib/juegos/condiciones'
-import { tematicasTorre } from '@/lib/juegos/multijugador'
+import { IDEAS_PROPIAS, tematicasDificiles, tematicasTorre } from '@/lib/juegos/multijugador'
+import { useCapitulo } from '@/lib/capitulo'
 import { Buscador } from '../Buscador'
 import { Retrato } from '../Retrato'
 import { Boton } from '../ui'
@@ -15,19 +16,26 @@ const vacia: Partida = { tematica: null, mia: [], rival: [] }
 
 const FAMILIAS: Record<Condicion['familia'], string> = {
   afiliacion: 'Afiliación', fruta: 'Fruta del diablo', haki: 'Haki', origen: 'Origen', raza: 'Raza', debut: 'Debut',
-  recompensa: 'Recompensa', estado: 'Estado', sexo: 'Sexo', altura: 'Altura', ocupacion: 'Ocupación',
+  recompensa: 'Recompensa', estado: 'Estado', sexo: 'Sexo', altura: 'Altura', ocupacion: 'Ocupación', dificil: 'Difíciles',
 }
+
+/** Temática propia: texto libre que juzga quien tiene la torre. Se guarda como «propia:texto». */
+const PROPIA = 'propia:'
 
 export function Torres({ personajes }: { personajes: Personaje[] }) {
   const banco = useMemo(() => bancoDeCondiciones(personajes), [personajes])
-  const tematicas = useMemo(() => tematicasTorre(personajes, banco), [personajes, banco])
+  const capitulo = useCapitulo()
+  const normales = useMemo(() => tematicasTorre(personajes, banco), [personajes, banco])
+  const dificiles = useMemo(() => tematicasDificiles(capitulo != null), [capitulo])
+  const tematicas = useMemo(() => [...normales, ...dificiles], [normales, dificiles])
   const porId = useMemo(() => new Map(personajes.map((p) => [p.id, p])), [personajes])
   const [partida, setPartida] = useState<Partida>(() => leer<Partida>(CLAVE, vacia))
   const [vista, setVista] = useState<'mia' | 'rival'>('mia')
   const actualizar = (p: Partida) => { setPartida(p); guardar(CLAVE, p) }
 
-  const mia = tematicas.find((t) => t.id === partida.tematica)
-  if (!mia) return <ElegirTematica tematicas={tematicas} onElegir={(c) => actualizar({ ...vacia, tematica: c.id })} />
+  const propia = partida.tematica?.startsWith(PROPIA) ? partida.tematica.slice(PROPIA.length) : null
+  const mia = propia ?? tematicas.find((t) => t.id === partida.tematica)
+  if (!mia) return <ElegirTematica normales={normales} dificiles={dificiles} onElegir={(id) => actualizar({ ...vacia, tematica: id })} />
 
   return (
     <div className="space-y-5">
@@ -50,16 +58,49 @@ export function Torres({ personajes }: { personajes: Personaje[] }) {
   )
 }
 
-function ElegirTematica({ tematicas, onElegir }: { tematicas: Condicion[]; onElegir: (c: Condicion) => void }) {
+function ElegirTematica({ normales, dificiles, onElegir }: { normales: Condicion[]; dificiles: Condicion[]; onElegir: (id: string) => void }) {
+  const [tipo, setTipo] = useState<'normal' | 'dificil' | 'propia'>('normal')
   const [filtro, setFiltro] = useState('')
+  const [texto, setTexto] = useState('')
+  const tematicas = tipo === 'dificil' ? dificiles : normales
   const lista = tematicas.filter((t) => t.texto.toLowerCase().includes(filtro.toLowerCase()))
   const grupos = Object.entries(FAMILIAS).map(([f, nombre]) => ({ nombre, items: lista.filter((t) => t.familia === f) })).filter((g) => g.items.length)
+  const pestanas = [['normal', 'Normales'], ['dificil', 'Difíciles'], ['propia', 'Propia']] as const
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="rounded-2xl bg-tinta/90 p-5 text-center backdrop-blur">
         <p className="text-lg">Elige en secreto la temática de tu torre. Que no te vea el rival.</p>
-        <Boton variante="primario" className="mt-3" onClick={() => onElegir(tematicas[Math.floor(Math.random() * tematicas.length)])}>Temática al azar</Boton>
+        <div role="tablist" aria-label="Tipo de temática" className="mt-3 inline-flex rounded-full bg-mar/70 p-1">
+          {pestanas.map(([v, t]) => (
+            <button key={v} role="tab" aria-selected={tipo === v} onClick={() => setTipo(v)}
+              className={`rounded-full px-4 py-1.5 font-display font-bold transition ${tipo === v ? 'bg-papel text-mar' : 'text-niebla hover:text-papel'}`}>{t}</button>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-niebla">
+          {tipo === 'normal' ? 'La app comprueba sola si cada personaje entra.'
+            : tipo === 'dificil' ? 'Más difíciles de adivinar; también las comprueba la app.'
+            : 'Escribe la que quieras. Como la app no la conoce, tú decides si cada personaje entra.'}
+        </p>
+        {tipo !== 'propia' && (
+          <Boton variante="primario" className="mt-3" onClick={() => onElegir(tematicas[Math.floor(Math.random() * tematicas.length)].id)}>Temática al azar</Boton>
+        )}
       </div>
+      {tipo === 'propia' ? (
+        <form className="space-y-3 rounded-2xl bg-tinta/90 p-5 backdrop-blur" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) onElegir(PROPIA + texto.trim()) }}>
+          <label htmlFor="propia" className="text-sm text-niebla">Tu temática</label>
+          <div className="flex gap-2">
+            <input id="propia" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={80} placeholder="Por ejemplo: Es rubio" autoComplete="off"
+              className="min-w-0 flex-1 rounded-xl border-2 border-tinta-2 bg-mar px-4 py-3 focus:border-berry focus-visible:outline-none" />
+            <Boton type="submit" variante="primario" disabled={!texto.trim()}>Usar</Boton>
+          </div>
+          <p className="text-sm text-niebla">Ideas:</p>
+          <div className="flex flex-wrap gap-2">
+            {IDEAS_PROPIAS.map((i) => (
+              <button key={i} type="button" onClick={() => setTexto(i)} className="rounded-full bg-mar/70 px-3 py-1.5 text-sm ring-1 ring-tinta-2 hover:ring-berry">{i}</button>
+            ))}
+          </div>
+        </form>
+      ) : <>
       <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Buscar temática…" aria-label="Buscar temática"
         className="w-full rounded-xl border-2 border-tinta-2 bg-tinta px-4 py-3 focus:border-berry focus-visible:outline-none" />
       {grupos.map((g) => (
@@ -67,33 +108,50 @@ function ElegirTematica({ tematicas, onElegir }: { tematicas: Condicion[]; onEle
           <h2 className="mb-2 font-display font-bold text-niebla">{g.nombre}</h2>
           <div className="flex flex-wrap gap-2">
             {g.items.map((t) => (
-              <button key={t.id} type="button" onClick={() => onElegir(t)}
+              <button key={t.id} type="button" onClick={() => onElegir(t.id)}
                 className="rounded-full bg-tinta/90 px-4 py-2 text-sm ring-1 ring-tinta-2 backdrop-blur hover:ring-berry">{t.texto}</button>
             ))}
           </div>
         </section>
       ))}
+      </>}
     </div>
   )
 }
 
 function MiTorre({ tematica, jugadas, porId, personajes, onJugar }: {
-  tematica: Condicion; jugadas: Jugada[]; porId: Map<number, Personaje>; personajes: Personaje[]; onJugar: (j: Jugada) => void
+  tematica: Condicion | string; jugadas: Jugada[]; porId: Map<number, Personaje>; personajes: Personaje[]; onJugar: (j: Jugada) => void
 }) {
   const [ver, setVer] = useState(false)
+  const [pendiente, setPendiente] = useState<Personaje | null>(null)
   const ultima = jugadas.at(-1)
+  const propia = typeof tematica === 'string'
+  const texto = propia ? tematica : tematica.texto
+  const elegir = (p: Personaje) => (propia ? setPendiente(p) : onJugar({ id: p.id, entra: tematica.cumple(p) }))
+  const decidir = (entra: boolean) => { if (pendiente) onJugar({ id: pendiente.id, entra }); setPendiente(null) }
   return (
     <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1fr_auto]">
       <div className="space-y-4">
         <button type="button" onClick={() => setVer((v) => !v)}
           className="w-full rounded-2xl bg-tinta/90 p-4 text-left ring-2 ring-berry/60 backdrop-blur">
           <span className="block text-xs text-niebla">Tu temática {ver ? '(pulsa para ocultar)' : '(pulsa para ver)'}</span>
-          <span className="font-display text-xl font-bold">{ver ? tematica.texto : '• • • • • • •'}</span>
+          <span className="font-display text-xl font-bold">{ver ? texto : '• • • • • • •'}</span>
+          {propia && <span className="mt-1 block text-xs text-niebla">Temática propia: decides tú si cada personaje entra.</span>}
         </button>
         <div className="rounded-2xl bg-tinta/90 p-4 backdrop-blur">
-          <p className="mb-2 text-sm text-niebla">¿Qué personaje te ha dicho tu rival?</p>
-          <Buscador opciones={personajes} excluir={new Set(jugadas.map((j) => j.id))}
-            onElegir={(p) => onJugar({ id: p.id, entra: tematica.cumple(p) })} />
+          {pendiente ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Retrato src={pendiente.imagen} alt="" size={48} />
+              <p className="flex-1"><strong>{pendiente.nombre}</strong>: ¿entra en «{texto}»?</p>
+              <Boton className="!bg-acierto" onClick={() => decidir(true)}>Entra</Boton>
+              <Boton className="!bg-fallo" onClick={() => decidir(false)}>No entra</Boton>
+            </div>
+          ) : (
+            <>
+              <p className="mb-2 text-sm text-niebla">¿Qué personaje te ha dicho tu rival?</p>
+              <Buscador opciones={personajes} excluir={new Set(jugadas.map((j) => j.id))} onElegir={elegir} />
+            </>
+          )}
         </div>
         {ultima && (
           <p aria-live="polite" className={`ficha rounded-2xl px-5 py-4 text-center font-display text-xl font-extrabold ${ultima.entra ? 'bg-acierto' : 'bg-fallo'}`}>
@@ -140,7 +198,8 @@ function TorreRival({ tematicas, jugadas, porId, personajes, onCambiar }: {
         <Descartes jugadas={jugadas} porId={porId} />
         <div className="rounded-2xl bg-tinta/80 p-4 backdrop-blur">
           <div className="flex items-center justify-between gap-3">
-            <p>💡 <strong className="tabular-nums">{posibles.length}</strong> {posibles.length === 1 ? 'temática encaja' : 'temáticas encajan'} con lo que has apuntado.</p>
+            <p>💡 <strong className="tabular-nums">{posibles.length}</strong> {posibles.length === 1 ? 'temática encaja' : 'temáticas encajan'} con lo que has apuntado.
+              <span className="block text-xs text-niebla">Si tu rival ha escrito una temática propia, aquí no aparece.</span></p>
             <Boton onClick={() => setAyuda((v) => !v)}>{ayuda ? 'Ocultar' : 'Ver'}</Boton>
           </div>
           {ayuda && (

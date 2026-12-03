@@ -35,6 +35,13 @@ export type Personaje = {
   ocupaciones: string[]
   /** Alias y epítetos visibles (para buscar). */
   alias: string[]
+  /** Tipos de arma con nombre que ha tenido (Espada, Lanza…). */
+  armas: string[]
+  meito: boolean
+  /** Tiene algún familiar registrado en OPBD. */
+  familia: boolean
+  nArcos: number
+  nCapitulos: number
   hist: Historial
 }
 

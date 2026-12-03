@@ -61,6 +61,45 @@ export function tableroQuien(personajes: Personaje[], codigo: string, n = 20): P
   return elegidos.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }
 
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const mes = (p: Personaje) => MESES.findIndex((m) => p.cumpleanos?.toLowerCase().includes(m))
+const palabrasNombre = (p: Personaje) => p.nombre.split(/\s+/).filter(Boolean)
+
+/**
+ * Temáticas difíciles para Torres que la app sí puede comprobar con los datos de OPBD.
+ * Las de apariciones, familia y armas se ocultan en modo sin spoilers (cuentan toda la historia).
+ */
+export function tematicasDificiles(sinSpoilers: boolean): Condicion[] {
+  const t = (id: string, texto: string, cumple: (p: Personaje) => boolean, spoiler = false) =>
+    ({ id: `df:${id}`, familia: 'dificil' as const, texto, cumple, spoiler })
+  const todas = [
+    t('meito', 'Ha tenido una meito', (p) => p.meito, true),
+    t('arma', 'Ha tenido un arma con nombre', (p) => p.armas.length > 0, true),
+    t('familia', 'Tiene familia conocida en la historia', (p) => p.familia, true),
+    t('arcos', 'Aparece en 8 arcos o más', (p) => p.nArcos >= 8, true),
+    t('caps', 'Aparece en 150 capítulos o más', (p) => p.nCapitulos >= 150, true),
+    t('pocos', 'Aparece en 3 capítulos o menos', (p) => p.nCapitulos > 0 && p.nCapitulos <= 3, true),
+    t('edad', 'Tiene 60 años o más', (p) => (p.edad ?? 0) >= 60),
+    t('joven', 'Tiene menos de 18 años', (p) => p.edad != null && p.edad < 18),
+    t('invierno', 'Cumple años en invierno (diciembre a febrero)', (p) => [11, 0, 1].includes(mes(p))),
+    t('verano', 'Cumple años en verano (junio a agosto)', (p) => [5, 6, 7].includes(mes(p))),
+    t('vocal', 'Su nombre empieza por vocal', (p) => /^[AEIOUÁÉÍÓÚ]/i.test(p.nombre)),
+    t('una', 'Su nombre es una sola palabra', (p) => palabrasNombre(p).length === 1),
+    t('tres', 'Su nombre tiene tres palabras o más', (p) => palabrasNombre(p).length >= 3),
+    t('d', 'Lleva la «D.» en el nombre', (p) => /\bD\./.test(p.nombre)),
+    t('antes100', 'Debuta antes del capítulo 100', (p) => (p.debutCap ?? 9999) < 100),
+    t('despues900', 'Debuta a partir del capítulo 900', (p) => (p.debutCap ?? 0) >= 900),
+  ]
+  return todas.filter((c) => !(sinSpoilers && c.spoiler))
+}
+
+/** Ideas de temáticas propias (las juzga quien tiene la torre). */
+export const IDEAS_PROPIAS = [
+  'Es rubio', 'Tiene el pelo verde', 'Lleva sombrero', 'Lleva gafas', 'Fuma', 'Tiene barba', 'Tiene alguna cicatriz visible',
+  'Ha salido en una portada de volumen', 'Ha protagonizado una historia de portada', 'Lleva capa', 'Tiene un tatuaje',
+  'Tiene una risa característica', 'Ha llorado en el manga', 'Va siempre con un animal', 'Lleva pendientes',
+]
+
 /** Temáticas posibles para Torres: ni muy pequeñas ni muy amplias. */
 export function tematicasTorre(personajes: Personaje[], banco: Condicion[]) {
   const conocidos = personajes.filter((p) => p.dificultad <= 3)

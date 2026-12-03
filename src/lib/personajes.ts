@@ -40,6 +40,11 @@ async function cargar(): Promise<Personaje[]> {
       afiliaciones: r.afiliaciones,
       ocupaciones: r.ocupaciones,
       alias: alias.map(([n]) => n),
+      armas: r.armas,
+      meito: !!r.meito,
+      familia: !!r.familia,
+      nArcos: Number(r.n_arcos),
+      nCapitulos: Number(r.n_capitulos),
       hist: {
         recompensaBase: num(r.recompensa_base),
         recompensas: r.recompensas_hist.map(([c, v]: [unknown, unknown]) => [Number(c), Number(v)]),

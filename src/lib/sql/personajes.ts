@@ -63,7 +63,16 @@ SELECT
   COALESCE((SELECT json_agg(json_build_array(x.nombre, x.cap)) FROM (
               SELECT btrim(al.nombre) AS nombre, ca.numero AS cap FROM alias al LEFT JOIN capitulo ca ON ca.id = al.capitulo_id WHERE al.personaje_id = p.id
               UNION ALL SELECT btrim(ep.nombre), NULL FROM epiteto ep WHERE ep.personaje_id = p.id
-            ) x), '[]') AS alias
+            ) x), '[]') AS alias,
+
+  -- Datos extra para temáticas difíciles de Torres
+  COALESCE((SELECT array_agg(DISTINCT ar.tipo) FROM arma_propietario_hist ap JOIN arma ar ON ar.id = ap.arma_id
+            WHERE ap.personaje_id = p.id), '{}') AS armas,
+  EXISTS (SELECT 1 FROM arma_propietario_hist ap JOIN arma ar ON ar.id = ap.arma_id
+          WHERE ap.personaje_id = p.id AND COALESCE(ar.es_meito::text, '') IN ('true', 't')) AS meito,
+  EXISTS (SELECT 1 FROM relacion_familiar rf WHERE p.id IN (rf.personaje_a_id, rf.personaje_b_id)) AS familia,
+  (SELECT count(*) FROM personaje_arco pa2 WHERE pa2.personaje_id = p.id)::int AS n_arcos,
+  (SELECT count(*) FROM personaje_capitulo pc WHERE pc.personaje_id = p.id)::int AS n_capitulos
 FROM juegos.dificultad_personaje d
 JOIN personaje p ON p.id = d.personaje_id
 LEFT JOIN isla io ON io.id = p.isla_origen_id

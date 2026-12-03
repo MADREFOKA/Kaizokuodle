@@ -132,8 +132,8 @@ export const JUEGOS: Juego[] = [
     id: 'torres', ruta: '/torres', nombre: 'Torres', color: '#c9a36b', listo: true, diario: false, multijugador: '2 o más jugadores',
     descripcion: 'Cada torre tiene una temática secreta: descubre la del rival.',
     reglas: [
-      'Cada jugador elige en su móvil una temática secreta para su torre (por ejemplo, «Haki del Conquistador»).',
-      'Por turnos, dile un personaje a tu rival. Él lo escribe en «Mi torre» y la app le dice si entra o no: te lo tiene que decir.',
+      'Cada jugador elige en su móvil una temática secreta para su torre: normal («Haki del Conquistador»), difícil («Ha tenido una meito») o propia («Es rubio»).',
+      'Por turnos, dile un personaje a tu rival. Él lo escribe en «Mi torre» y la app le dice si entra o no (con una temática propia, lo decide él): te lo tiene que decir.',
       'Apunta en «Torre del rival» lo que te diga. Los que entran van subiendo su torre.',
       'Gana quien adivine primero la temática del otro.',
     ],
@@ -143,12 +143,14 @@ export const JUEGOS: Juego[] = [
     id: 'impostor', ruta: '/impostor', nombre: 'El impostor', color: '#9aa4c8', listo: true, diario: false, multijugador: '3 a 12 jugadores',
     descripcion: 'Todos tienen el mismo personaje menos el impostor. ¿Quién es?',
     reglas: [
-      'Elige cuántos jugadores sois y si el impostor recibe una pista o un personaje parecido.',
-      'Con un solo móvil, pasadlo: cada uno mira su carta en secreto. Con varios, compartid el código y cada uno elige su número.',
+      'Escribid vuestros nombres y elegid si el impostor recibe una pista o un personaje parecido.',
+      'Con un solo móvil, pasadlo: cada uno mira su carta en secreto. Con varios, compartid el enlace (o el código) y cada uno elige su nombre.',
       'Por turnos, cada uno dice una palabra o frase sobre su personaje, sin decir el nombre.',
-      'Al final votad quién es el impostor. Si le pilláis, puede intentar adivinar el personaje para ganar igualmente.',
+      'Votad a quién expulsar. El juego dice si era el impostor. Si no lo era, otra ronda con los que quedan.',
+      'Ganáis si expulsáis a todos los impostores. Ganan ellos si quedan tantos impostores como inocentes.',
     ],
   },
+
 ]
 
 export const juego = (id: IdJuego) => JUEGOS.find((j) => j.id === id)!

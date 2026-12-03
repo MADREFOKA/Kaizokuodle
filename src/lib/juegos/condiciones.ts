@@ -7,7 +7,7 @@ import { barajar, rngDiario } from '@/lib/azar'
  */
 export type Condicion = {
   id: string
-  familia: 'afiliacion' | 'fruta' | 'haki' | 'origen' | 'raza' | 'debut' | 'recompensa' | 'estado' | 'sexo' | 'altura' | 'ocupacion'
+  familia: 'afiliacion' | 'fruta' | 'haki' | 'origen' | 'raza' | 'debut' | 'recompensa' | 'estado' | 'sexo' | 'altura' | 'ocupacion' | 'dificil'
   texto: string
   cumple: (p: Personaje) => boolean
 }
