@@ -16,6 +16,9 @@ import { Bingo } from './bingo/Bingo'
 import { Escena } from './escena/Escena'
 import { Pasapalabra } from './pasapalabra/Pasapalabra'
 import { AvisoSpoilers } from './AjusteSpoilers'
+import { Quien } from './quien/Quien'
+import { Torres } from './torres/Torres'
+import { Impostor } from './impostor/Impostor'
 
 const JUEGOS: Record<IdJuego, (d: Datos) => React.ReactNode> = {
   adivina: (d) => <Adivina personajes={d.personajes} />,
@@ -27,6 +30,9 @@ const JUEGOS: Record<IdJuego, (d: Datos) => React.ReactNode> = {
   bingo: (d) => <Bingo personajes={d.personajes} />,
   escena: (d) => <Escena escenas={d.escenas} personajes={d.personajes} />,
   pasapalabra: (d) => <Pasapalabra roscos={d.roscos} personajes={d.personajes} />,
+  quien: (d) => <Quien personajes={d.personajes} />,
+  torres: (d) => <Torres personajes={d.personajes} />,
+  impostor: (d) => <Impostor personajes={d.personajes} />,
 }
 
 /** Carga los datos, aplica el modo sin spoilers y monta el juego (se vuelve a montar si cambia el capítulo). */

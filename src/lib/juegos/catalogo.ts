@@ -1,4 +1,4 @@
-export type IdJuego = 'adivina' | 'grid' | 'escena' | 'fruta' | 'recompensas' | 'cronologia' | 'pasapalabra' | 'conexiones' | 'bingo'
+export type IdJuego = 'adivina' | 'grid' | 'escena' | 'fruta' | 'recompensas' | 'cronologia' | 'pasapalabra' | 'conexiones' | 'bingo' | 'quien' | 'torres' | 'impostor'
 
 export type Juego = {
   id: IdJuego
@@ -14,6 +14,8 @@ export type Juego = {
   pistas?: string
   /** Qué mide el valor del resultado diario (para las estadísticas). */
   valor?: string
+  /** Se juega con otras personas (sección propia en la portada). */
+  multijugador?: string
   /** Ocupa dos columnas en la portada. */
   ancho?: boolean
 }
@@ -115,6 +117,38 @@ export const JUEGOS: Juego[] = [
 
 
 
+  {
+    id: 'quien', ruta: '/quien', nombre: 'Quién es quién', color: '#ff7aa8', listo: true, diario: false, multijugador: '2 jugadores',
+    descripcion: 'Veinte personajes en la mesa: adivina cuál ha elegido tu rival.',
+    reglas: [
+      'Uno crea la partida y dicta el código; el otro lo escribe en su móvil. Los dos veréis los mismos 20 personajes.',
+      'Cada uno elige en secreto su personaje.',
+      'Por turnos, haced preguntas de sí o no en voz alta (o por llamada). Pulsa un personaje para tumbarlo.',
+      'Gana quien adivine primero el personaje del otro.',
+    ],
+    pistas: 'Elige la pregunta que te han hecho en «Responder» y verás la respuesta correcta para tu personaje. Al apuntar la respuesta del rival en «Preguntar», se tumban solos los que no encajan.',
+  },
+  {
+    id: 'torres', ruta: '/torres', nombre: 'Torres', color: '#c9a36b', listo: true, diario: false, multijugador: '2 o más jugadores',
+    descripcion: 'Cada torre tiene una temática secreta: descubre la del rival.',
+    reglas: [
+      'Cada jugador elige en su móvil una temática secreta para su torre (por ejemplo, «Haki del Conquistador»).',
+      'Por turnos, dile un personaje a tu rival. Él lo escribe en «Mi torre» y la app le dice si entra o no: te lo tiene que decir.',
+      'Apunta en «Torre del rival» lo que te diga. Los que entran van subiendo su torre.',
+      'Gana quien adivine primero la temática del otro.',
+    ],
+    pistas: 'En «Torre del rival» puedes ver qué temáticas encajan con lo que has apuntado.',
+  },
+  {
+    id: 'impostor', ruta: '/impostor', nombre: 'El impostor', color: '#9aa4c8', listo: true, diario: false, multijugador: '3 a 12 jugadores',
+    descripcion: 'Todos tienen el mismo personaje menos el impostor. ¿Quién es?',
+    reglas: [
+      'Elige cuántos jugadores sois y si el impostor recibe una pista o un personaje parecido.',
+      'Con un solo móvil, pasadlo: cada uno mira su carta en secreto. Con varios, compartid el código y cada uno elige su número.',
+      'Por turnos, cada uno dice una palabra o frase sobre su personaje, sin decir el nombre.',
+      'Al final votad quién es el impostor. Si le pilláis, puede intentar adivinar el personaje para ganar igualmente.',
+    ],
+  },
 ]
 
 export const juego = (id: IdJuego) => JUEGOS.find((j) => j.id === id)!

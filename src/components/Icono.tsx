@@ -43,6 +43,25 @@ export function Icono({ id, color, size = 48 }: { id: IdJuego; color: string; si
       <path d="M6 31l10-9 8 7 6-5 12 9" {...t} strokeWidth={2.5} />
       <circle cx="33" cy="18" r="3" {...f} />
     </>,
+    quien: <>
+      <rect x="6" y="8" width="16" height="22" rx="3" {...t} />
+      <rect x="26" y="8" width="16" height="22" rx="3" {...t} strokeDasharray="3 4" />
+      <circle cx="14" cy="16" r="3.5" {...f} />
+      <path d="M8 38h32" {...t} />
+      <path d="M31 17c1-3 6-3 6 0s-3 3-3 5" {...t} strokeWidth={2.5} /><circle cx="34" cy="26" r="1.5" {...f} />
+    </>,
+    torres: <>
+      <rect x="8" y="30" width="12" height="10" rx="2" {...t} />
+      <rect x="8" y="18" width="12" height="10" rx="2" {...t} />
+      <rect x="8" y="6" width="12" height="10" rx="2" {...f} />
+      <rect x="28" y="30" width="12" height="10" rx="2" {...t} />
+      <rect x="28" y="18" width="12" height="10" rx="2" {...t} strokeDasharray="3 3" />
+      <path d="M4 42h40" {...t} />
+    </>,
+    impostor: <>
+      {[12, 24, 36].map((x) => <circle key={x} cx={x} cy="16" r="5" {...(x === 36 ? f : t)} />)}
+      {[12, 24, 36].map((x) => <path key={x} d={`M${x - 8} 38c0-7 4-11 8-11s8 4 8 11`} {...t} strokeWidth={2.5} />)}
+    </>,
     pasapalabra: <>
       <circle cx="24" cy="24" r="16" {...t} strokeDasharray="4 5" />
       <circle cx="24" cy="8" r="3.5" {...f} />
