@@ -113,7 +113,7 @@ export function tematicasTorre(personajes: Personaje[], banco: Condicion[]) {
  * Personaje parecido para el impostor: comparte afiliación, arco de debut, raza o tipo de fruta.
  * Devuelve el más parecido entre los conocidos (con algo de azar para no repetir siempre el mismo).
  */
-export function parecido(p: Personaje, personajes: Personaje[], r: () => number): Personaje {
+export function parecido(p: Personaje, personajes: Personaje[], r: () => number, maxDificultad = 3): Personaje {
   const puntos = (q: Personaje) =>
     q.afiliaciones.filter((a) => p.afiliaciones.includes(a)).length * 3 +
     (q.debutArco && q.debutArco === p.debutArco ? 2 : 0) +
@@ -121,7 +121,7 @@ export function parecido(p: Personaje, personajes: Personaje[], r: () => number)
     q.frutaTipos.filter((x) => p.frutaTipos.includes(x)).length +
     (q.sexo === p.sexo ? 0.5 : 0) + r() * 0.9
   return personajes
-    .filter((q) => q.id !== p.id && q.dificultad <= 3)
+    .filter((q) => q.id !== p.id && q.dificultad <= maxDificultad)
     .map((q) => ({ q, s: puntos(q) }))
     .sort((a, b) => b.s - a.s)[0].q
 }
@@ -155,14 +155,25 @@ export function leerCodigoImpostor(codigo: string): { base: string; ajustes: Aju
   return ajustes.impostores < ajustes.jugadores - 1 ? { base: m[1], ajustes } : null
 }
 
+/**
+ * Personajes hasta la dificultad pedida; si no llegan a `minimo` (p. ej. con el modo sin spoilers
+ * en un capítulo bajo), se sube la dificultad de uno en uno en vez de usar todos de golpe.
+ */
+export function conDificultad(personajes: Personaje[], max: number, minimo: number) {
+  for (let d = max; d <= 5; d++) {
+    const lista = personajes.filter((p) => p.dificultad <= d)
+    if (lista.length >= minimo || d === 5) return { lista: lista.length ? lista : personajes, dificultad: d }
+  }
+  return { lista: personajes, dificultad: 5 }
+}
+
 /** Reparto de una ronda: el mismo en todos los móviles con el mismo código y número de ronda. */
 export function repartoImpostor(personajes: Personaje[], semilla: string, a: AjustesImpostor) {
   const r = rngCodigo('impostor', semilla)
-  const pool = personajes.filter((p) => p.dificultad <= a.dificultad)
-  const base = pool.length >= 20 ? pool : personajes
+  const { lista: base, dificultad } = conDificultad(personajes, a.dificultad, 20)
   const secreto = base[Math.floor(r() * base.length)]
   const impostores = new Set(barajar([...Array(a.jugadores).keys()], r).slice(0, a.impostores))
-  const otro = parecido(secreto, base.length >= 20 ? base : personajes, r)
+  const otro = parecido(secreto, base, r, dificultad)
   const pista = pistaImpostor(secreto, r)
   const empieza = Math.floor(r() * a.jugadores)
   const carta = (i: number): Carta =>

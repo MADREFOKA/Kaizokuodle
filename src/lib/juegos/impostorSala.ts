@@ -5,11 +5,12 @@
 import { hash } from '@/lib/azar'
 import type { AjustesImpostor } from './multijugador'
 import { ganador, recuento } from './impostor'
+import { entrar, limpiarNombre, MAX_JUGADORES, type Jugador } from './sala'
 
-export const MAX_JUGADORES = 12
+export { limpiarNombre, MAX_JUGADORES }
+export type { Jugador }
 export const MIN_JUGADORES = 3
 
-export type Jugador = { id: string; nombre: string; conectado: boolean }
 export type Mini = { nombre: string; imagen: string | null }
 export type CartaMini = { impostor: boolean; personaje: Mini | null; pista: string | null }
 export type Config = Omit<AjustesImpostor, 'jugadores'>
@@ -54,8 +55,6 @@ export const nuevaSala = (codigo: string, anfitrion: { id: string; nombre: strin
   partida: 0, ronda: 1, expulsados: [], ultimo: null, votos: [], cartas: [], impostores: [], secreto: null, ganan: null,
 })
 
-export const limpiarNombre = (n: string) => n.replace(/\s+/g, ' ').trim().slice(0, 20)
-
 export const vivos = (s: EstadoSala) => s.jugadores.map((_, i) => i).filter((i) => !s.expulsados.includes(i))
 export const impostoresPosibles = (n: number) => (n >= 6 ? 2 : 1)
 
@@ -96,10 +95,8 @@ export function aplicar(s: EstadoSala, quien: string, a: Accion, reparto: (a: Aj
 
   switch (a.t) {
     case 'entrar': {
-      const nombre = limpiarNombre(a.nombre) || `Jugador ${s.jugadores.length + 1}`
-      if (yo >= 0) return { ...s, jugadores: s.jugadores.map((j, i) => (i === yo ? { ...j, nombre: s.fase === 'lobby' ? nombre : j.nombre, conectado: true } : j)) }
-      if (s.fase !== 'lobby' || s.jugadores.length >= MAX_JUGADORES) return s
-      return { ...s, jugadores: [...s.jugadores, { id: quien, nombre: nombreLibre(s, nombre), conectado: true }] }
+      const jugadores = entrar(s.jugadores, s.fase === 'lobby', quien, a.nombre)
+      return jugadores ? { ...s, jugadores } : s
     }
     case 'desconectar': {
       if (yo <= 0) return s
@@ -130,12 +127,6 @@ export function aplicar(s: EstadoSala, quien: string, a: Accion, reparto: (a: Aj
     case 'lobby':
       return { ...s, fase: 'lobby', jugadores: s.jugadores.filter((j) => j.conectado), ganan: null, ultimo: null, expulsados: [] }
   }
-}
-
-function nombreLibre(s: EstadoSala, nombre: string) {
-  const usados = new Set(s.jugadores.map((j) => j.nombre.toLowerCase()))
-  if (!usados.has(nombre.toLowerCase())) return nombre
-  for (let n = 2; ; n++) if (!usados.has(`${nombre} ${n}`.toLowerCase())) return `${nombre} ${n}`
 }
 
 /** Lo que ve cada jugador: su carta, quién ha votado (no a quién) y, al final, la solución. */

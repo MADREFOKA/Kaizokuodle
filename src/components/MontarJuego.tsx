@@ -19,6 +19,7 @@ import { AvisoSpoilers } from './AjusteSpoilers'
 import { Quien } from './quien/Quien'
 import { Torres } from './torres/Torres'
 import { Impostor } from './impostor/Impostor'
+import { QuienSoy } from './quiensoy/QuienSoy'
 
 const JUEGOS: Record<IdJuego, (d: Datos) => React.ReactNode> = {
   adivina: (d) => <Adivina personajes={d.personajes} />,
@@ -33,6 +34,7 @@ const JUEGOS: Record<IdJuego, (d: Datos) => React.ReactNode> = {
   quien: (d) => <Quien personajes={d.personajes} />,
   torres: (d) => <Torres personajes={d.personajes} />,
   impostor: (d) => <Impostor personajes={d.personajes} />,
+  quiensoy: (d) => <QuienSoy personajes={d.personajes} />,
 }
 
 /** Carga los datos, aplica el modo sin spoilers y monta el juego (se vuelve a montar si cambia el capítulo). */

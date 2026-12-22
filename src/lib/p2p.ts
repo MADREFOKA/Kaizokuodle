@@ -7,8 +7,8 @@ import type { DataConnection, Peer, PeerOptions } from 'peerjs'
 
 export type { DataConnection, Peer }
 
-const PREFIJO = 'fokagames-impostor-'
-export const idSala = (codigo: string) => PREFIJO + codigo
+/** Id de la sala en el servidor de PeerJS (p. ej. «fokagames-impostor-QKTR»). */
+export const idSala = (juego: string, codigo: string) => `fokagames-${juego}-${codigo}`
 
 function opciones(): PeerOptions {
   const host = process.env.NEXT_PUBLIC_PEER_HOST

@@ -3,13 +3,14 @@ import { useMemo, useState } from 'react'
 import type { Personaje } from '@/lib/types'
 import { hash } from '@/lib/azar'
 import { leer, guardar } from '@/lib/guardado'
-import { limpiarCodigo, nuevoCodigo, repartoImpostor, type AjustesImpostor } from '@/lib/juegos/multijugador'
+import { nuevoCodigo, repartoImpostor, type AjustesImpostor } from '@/lib/juegos/multijugador'
 import { empieza, ganador, nuevoEstado, recuento, vivos, type Estado } from '@/lib/juegos/impostor'
-import { limpiarNombre, nuevaSala, type Config, type EstadoSala } from '@/lib/juegos/impostorSala'
+import { nuevaSala, type Config, type EstadoSala } from '@/lib/juegos/impostorSala'
 import { Retrato } from '../Retrato'
 import { Boton } from '../ui'
 import { Ajustes } from './Ajustes'
 import { PantallaSala, useAnfitrion, useInvitado, VerCarta } from './EnLinea'
+import { CAMPO, miId, PanelEnLinea, salaDelEnlace } from '../enlinea/Sala'
 
 /** Partida en un solo móvil que se va pasando. */
 type Partida = { codigo: string; ajustes: AjustesImpostor; nombres: string[]; estado: Estado }
@@ -23,22 +24,6 @@ type Pantalla =
 const CLAVE = 'impostor:pantalla'
 const CONFIG: Config = { impostores: 1, tipo: 'pista', dificultad: 3 }
 const nombresPorDefecto = (n: number, previos: string[] = []) => [...Array(n).keys()].map((i) => previos[i]?.trim() || `Jugador ${i + 1}`)
-
-/** Identificador de este móvil: sirve para volver a la sala con el mismo sitio si se corta. */
-function miId() {
-  let id = leer<string>('impostor:id', '')
-  if (!id) { id = nuevoCodigo(12); guardar('impostor:id', id) }
-  return id
-}
-
-/** Código de sala del enlace (?sala=XXXX), si se ha entrado por una invitación. */
-function salaDelEnlace() {
-  try {
-    const c = limpiarCodigo(new URLSearchParams(location.search).get('sala') ?? '').slice(0, 4)
-    if (c) history.replaceState(null, '', location.pathname)
-    return c.length === 4 ? c : ''
-  } catch { return '' }
-}
 
 export function Impostor({ personajes }: { personajes: Personaje[] }) {
   const [invitacion] = useState(salaDelEnlace)
@@ -71,25 +56,15 @@ function SalaInvitado({ codigo, nombre, id, onSalir }: { codigo: string; nombre:
   return <PantallaSala v={v} red={red} enviar={enviar} codigo={codigo} esAnfitrion={false} onSalir={onSalir} />
 }
 
-const campo = 'w-full rounded-xl border-2 border-white/10 bg-mar/70 px-3 py-2.5 focus:border-berry focus-visible:outline-none'
 
 function Menu({ invitacion, id, onIr }: { invitacion: string; id: string; onIr: (p: Pantalla) => void }) {
-  const [nombre, setNombre] = useState(() => leer('impostor:minombre', ''))
-  const [codigo, setCodigo] = useState(invitacion)
   const [config, setConfig] = useState<Config>(() => ({ ...CONFIG, ...leer<Partial<Config>>('impostor:ajustes', {}) }))
   const [n, setN] = useState(() => Math.min(12, Math.max(3, leer<{ jugadores?: number }>('impostor:ajustes', {}).jugadores ?? 5)))
   const [nombres, setNombres] = useState<string[]>(() => leer<string[]>('impostor:nombres', []))
-  const [falta, setFalta] = useState(false)
 
-  const limpio = limpiarNombre(nombre)
-  const ponerNombre = (v: string) => { setNombre(v.slice(0, 20)); setFalta(false); guardar('impostor:minombre', v.slice(0, 20)) }
   const ponerConfig = (c: Config) => { setConfig(c); guardar('impostor:ajustes', { ...c, jugadores: n }) }
   const ponerN = (x: number) => { setN(x); guardar('impostor:ajustes', { ...config, jugadores: x }) }
   const ponerJugador = (i: number, v: string) => { const l = [...nombres]; l[i] = v.slice(0, 20); setNombres(l); guardar('impostor:nombres', l) }
-  const conNombre = (f: () => void) => () => { if (!limpio) { setFalta(true); document.getElementById('mi-nombre')?.focus(); return } f() }
-
-  const crear = conNombre(() => onIr({ t: 'anfitrion', sala: nuevaSala(nuevoCodigo(4), { id, nombre: limpio }, config) }))
-  const unirse = conNombre(() => codigo.length === 4 && onIr({ t: 'invitado', codigo, nombre: limpio }))
   const unMovil = () => {
     const ajustes = { ...config, jugadores: n, impostores: n >= 6 ? config.impostores : 1 }
     onIr({ t: 'uno', partida: { codigo: nuevoCodigo(6), ajustes, nombres: nombresPorDefecto(n, nombres), estado: nuevoEstado() } })
@@ -97,35 +72,9 @@ function Menu({ invitacion, id, onIr }: { invitacion: string; id: string; onIr: 
 
   return (
     <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1.1fr_1fr]">
-      <section className="panel panel-acento space-y-5 p-5 sm:p-6" style={{ '--acento': '#9aa4c8' } as React.CSSProperties}>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-berry">Recomendado</p>
-          <h2 className="font-display text-2xl font-extrabold">Cada uno en su móvil</h2>
-          <p className="mt-1 text-sm text-niebla">Uno crea la sala y el resto entra con el código. Cada uno ve su carta y vota desde su móvil.</p>
-        </div>
-        <div>
-          <label htmlFor="mi-nombre" className="mb-1.5 block text-sm font-bold">Tu nombre</label>
-          <input id="mi-nombre" value={nombre} onChange={(e) => ponerNombre(e.target.value)} maxLength={20} autoComplete="nickname" enterKeyHint="done"
-            placeholder="Cómo te verán los demás" aria-invalid={falta} aria-describedby={falta ? 'falta-nombre' : undefined} className={campo} />
-          {falta && <p id="falta-nombre" className="mt-1.5 text-sm text-sombrero">Escribe tu nombre para entrar.</p>}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col justify-between gap-3 rounded-2xl bg-mar/50 p-4 ring-1 ring-white/5">
-            <div>
-              <h3 className="font-display text-lg font-bold">Crear sala</h3>
-              <p className="text-sm text-niebla">Te dará un código para pasar a los demás.</p>
-            </div>
-            <Boton variante="primario" onClick={crear}>Crear sala</Boton>
-          </div>
-          <form className="flex flex-col gap-3 rounded-2xl bg-mar/50 p-4 ring-1 ring-white/5" onSubmit={(e) => { e.preventDefault(); unirse() }}>
-            <h3 className="font-display text-lg font-bold"><label htmlFor="codigo-sala">Unirse con código</label></h3>
-            <input id="codigo-sala" value={codigo} onChange={(e) => setCodigo(limpiarCodigo(e.target.value).slice(0, 4))}
-              autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD" inputMode="text"
-              className={`${campo} text-center font-display text-2xl font-extrabold uppercase tracking-[0.3em]`} />
-            <Boton type="submit" variante="acento" disabled={codigo.length !== 4}>Entrar</Boton>
-          </form>
-        </div>
-      </section>
+      <PanelEnLinea invitacion={invitacion} color="#9aa4c8" texto="Uno crea la sala y el resto entra con el código. Cada uno ve su carta y vota desde su móvil."
+        onCrear={(nombre) => onIr({ t: 'anfitrion', sala: nuevaSala(nuevoCodigo(4), { id, nombre }, config) })}
+        onUnirse={(codigo, nombre) => onIr({ t: 'invitado', codigo, nombre })} />
 
       <section className="panel space-y-5 p-5 sm:p-6">
         <div>
@@ -143,7 +92,7 @@ function Menu({ invitacion, id, onIr }: { invitacion: string; id: string; onIr: 
             {[...Array(n).keys()].map((i) => (
               <li key={i}>
                 <input value={nombres[i] ?? ''} onChange={(e) => ponerJugador(i, e.target.value)} placeholder={`Jugador ${i + 1}`}
-                  aria-label={`Nombre del jugador ${i + 1}`} autoComplete="off" maxLength={20} className={campo} />
+                  aria-label={`Nombre del jugador ${i + 1}`} autoComplete="off" maxLength={20} className={CAMPO} />
               </li>
             ))}
           </ol>

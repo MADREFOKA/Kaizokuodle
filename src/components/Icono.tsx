@@ -62,6 +62,12 @@ export function Icono({ id, color, size = 48 }: { id: IdJuego; color: string; si
       {[12, 24, 36].map((x) => <circle key={x} cx={x} cy="16" r="5" {...(x === 36 ? f : t)} />)}
       {[12, 24, 36].map((x) => <path key={x} d={`M${x - 8} 38c0-7 4-11 8-11s8 4 8 11`} {...t} strokeWidth={2.5} />)}
     </>,
+    quiensoy: <>
+      <circle cx="24" cy="27" r="9" {...t} />
+      <path d="M10 44c2-6 7-9 14-9s12 3 14 9" {...t} strokeWidth={2.5} />
+      <rect x="14" y="4" width="20" height="11" rx="2.5" {...f} />
+      <path d="M21.5 8c.4-1.6 4.6-1.6 4.6.4 0 1.4-2.1 1.6-2.1 3" stroke="#0b1029" strokeWidth={1.8} fill="none" strokeLinecap="round" />
+    </>,
     pasapalabra: <>
       <circle cx="24" cy="24" r="16" {...t} strokeDasharray="4 5" />
       <circle cx="24" cy="8" r="3.5" {...f} />

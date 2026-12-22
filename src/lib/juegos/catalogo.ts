@@ -1,4 +1,4 @@
-export type IdJuego = 'adivina' | 'grid' | 'escena' | 'fruta' | 'recompensas' | 'cronologia' | 'pasapalabra' | 'conexiones' | 'bingo' | 'quien' | 'torres' | 'impostor'
+export type IdJuego = 'adivina' | 'grid' | 'escena' | 'fruta' | 'recompensas' | 'cronologia' | 'pasapalabra' | 'conexiones' | 'bingo' | 'quien' | 'torres' | 'impostor' | 'quiensoy'
 
 export type Juego = {
   id: IdJuego
@@ -151,7 +151,17 @@ export const JUEGOS: Juego[] = [
       'Ganáis si expulsáis a todos los impostores. Ganan ellos si quedan tantos impostores como inocentes.',
     ],
   },
-
+  {
+    id: 'quiensoy', ruta: '/quien-soy', nombre: '¿Quién soy?', color: '#2dd4bf', listo: true, diario: false, multijugador: '2 a 12 jugadores',
+    descripcion: 'Todos ven tu personaje menos tú. Pregunta hasta adivinar quién eres.',
+    reglas: [
+      'A cada jugador le toca un personaje al azar de la dificultad elegida.',
+      'Cada uno en su móvil: uno crea la sala y los demás entran con el código. En tu móvil ves los personajes de los demás, pero el tuyo sale tapado.',
+      'Por turnos, haz una pregunta de sí o no sobre tu personaje («¿Soy un pirata?», «¿Tengo fruta del diablo?») y los demás responden. Luego pasa el turno.',
+      'En tu turno también puedes intentar adivinarlo escribiendo el nombre. Si fallas, pierdes el turno.',
+      'Gana quien acierte antes. Con un solo móvil: por turnos, cada uno se lo pone en la frente y gana quien tarde menos.',
+    ],
+  },
 ]
 
 export const juego = (id: IdJuego) => JUEGOS.find((j) => j.id === id)!

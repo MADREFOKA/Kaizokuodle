@@ -1,22 +1,15 @@
 'use client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Personaje } from '@/lib/types'
-import { abrirPeer, idSala, tipoError, type DataConnection, type Peer } from '@/lib/p2p'
 import { repartoImpostor, type AjustesImpostor } from '@/lib/juegos/multijugador'
 import {
-  aplicar, impostoresPosibles, MIN_JUGADORES, vista, type Accion, type CartaMini, type Config, type EstadoSala, type Reparto, type Vista,
+  aplicar, impostoresPosibles, MIN_JUGADORES, vista, type Accion, type CartaMini, type EstadoSala, type Reparto, type Vista,
 } from '@/lib/juegos/impostorSala'
 import { Retrato } from '../Retrato'
-import { Boton, copiar } from '../ui'
+import { Boton } from '../ui'
+import { useAnfitrion as useAnfitrionSala, useInvitado as useInvitadoSala, type Red } from '../enlinea/red'
+import { colorJugador, Esperando, Ficha, ListaEspera, MarcoSala } from '../enlinea/Sala'
 import { Ajustes } from './Ajustes'
-
-type Mensaje =
-  | { t: 'hola'; id: string; nombre: string }
-  | { t: 'accion'; a: Accion }
-  | { t: 'vista'; v: Vista }
-  | { t: 'rechazo'; motivo: 'empezada' | 'llena' }
-
-export type Red = 'conectando' | 'conectado' | 'reconectando' | 'lenta' | 'no-existe' | 'empezada' | 'llena' | 'ocupado' | 'error'
 
 const mini = (p: Personaje | null) => (p ? { nombre: p.nombre, imagen: p.imagen } : null)
 
@@ -28,188 +21,25 @@ function crearReparto(personajes: Personaje[], codigo: string) {
   }
 }
 
-/** Anfitrión: guarda el estado, recibe las acciones y envía a cada uno su vista. */
+/** Anfitrión de El impostor: la sala genérica con el reparto de cartas de este juego. */
 export function useAnfitrion(inicial: EstadoSala, miId: string, personajes: Personaje[], onCambio: (s: EstadoSala) => void) {
-  const [estado, setEstado] = useState(inicial)
-  const [red, setRed] = useState<Red>('conectando')
-  const ref = useRef(inicial)
-  const conns = useRef(new Map<string, DataConnection>())
-  const reparto = useRef(crearReparto(personajes, inicial.codigo))
-  const aviso = useRef(onCambio)
-  useEffect(() => { reparto.current = crearReparto(personajes, inicial.codigo); aviso.current = onCambio })
-
-  const enviarVista = (id: string, c: DataConnection, s: EstadoSala) => { if (c.open) c.send({ t: 'vista', v: vista(s, id) } satisfies Mensaje) }
-
-  const aplicarDe = useCallback((quien: string, a: Accion) => {
-    const s = aplicar(ref.current, quien, a, reparto.current)
-    if (s === ref.current) return s
-    ref.current = s
-    setEstado(s)
-    aviso.current(s)
-    for (const [id, c] of conns.current) enviarVista(id, c, s)
-    return s
-  }, [])
-
-  useEffect(() => {
-    let vivo = true
-    let peer: Peer | null = null
-    let espera: ReturnType<typeof setTimeout>
-    const arrancar = async (intento: number) => {
-      try {
-        peer = await abrirPeer(idSala(inicial.codigo))
-      } catch (e) {
-        if (!vivo) return
-        // Al recargar, el servidor tarda unos segundos en soltar el código anterior.
-        if (tipoError(e) === 'unavailable-id' && intento < 6) { espera = setTimeout(() => arrancar(intento + 1), 2500); return }
-        setRed(tipoError(e) === 'unavailable-id' ? 'ocupado' : 'error'); return
-      }
-      if (!vivo) { peer.destroy(); return }
-      setRed('conectado')
-      peer.on('disconnected', () => { setRed('reconectando'); peer?.reconnect() })
-      peer.on('open', () => setRed('conectado'))
-      peer.on('connection', (c) => {
-        let id: string | null = null
-        c.on('data', (m) => {
-          const msg = m as Mensaje
-          if (msg.t === 'hola' && typeof msg.id === 'string') {
-            id = msg.id
-            const previa = conns.current.get(id)
-            if (previa && previa !== c) previa.close()
-            conns.current.set(id, c)
-            const s = aplicarDe(id, { t: 'entrar', nombre: String(msg.nombre ?? '') })
-            if (s.jugadores.some((j) => j.id === id)) enviarVista(id, c, s)
-            else {
-              c.send({ t: 'rechazo', motivo: s.fase === 'lobby' ? 'llena' : 'empezada' } satisfies Mensaje)
-              conns.current.delete(id)
-              setTimeout(() => c.close(), 500)
-            }
-          } else if (msg.t === 'accion' && id) aplicarDe(id, msg.a)
-        })
-        c.on('close', () => { if (id && conns.current.get(id) === c) { conns.current.delete(id); aplicarDe(id, { t: 'desconectar' }) } })
-      })
-    }
-    arrancar(0)
-    return () => { vivo = false; clearTimeout(espera); peer?.destroy() }
-  }, [inicial.codigo, aplicarDe])
-
-  return { v: vista(estado, miId), red, enviar: (a: Accion) => aplicarDe(miId, a) }
+  const motor = useMemo(() => {
+    const reparto = crearReparto(personajes, inicial.codigo)
+    return { aplicar: (s: EstadoSala, quien: string, a: Accion) => aplicar(s, quien, a, reparto), vista }
+  }, [personajes, inicial.codigo])
+  return useAnfitrionSala<EstadoSala, Accion, Vista>('impostor', inicial, miId, motor, onCambio)
 }
 
-/** Invitado: se conecta al anfitrión por el código y recibe su vista. Reintenta si se corta. */
-export function useInvitado(codigo: string, miId: string, nombre: string) {
-  const [v, setV] = useState<Vista | null>(null)
-  const [red, setRed] = useState<Red>('conectando')
-  const conn = useRef<DataConnection | null>(null)
-
-  useEffect(() => {
-    let vivo = true
-    let peer: Peer | null = null
-    let espera: ReturnType<typeof setTimeout>
-    let lento: ReturnType<typeof setTimeout>
-    let fallos = 0
-    let alguna = false
-    let fin = false
-
-    const reintentar = () => {
-      clearTimeout(espera); clearTimeout(lento)
-      if (!vivo || fin) return
-      setRed(alguna ? 'reconectando' : 'conectando')
-      espera = setTimeout(conectar, 2000)
-    }
-    const conectar = () => {
-      if (!vivo || !peer || peer.destroyed) return
-      if (peer.disconnected) peer.reconnect()
-      conn.current?.close()
-      const c = peer.connect(idSala(codigo), { reliable: true })
-      conn.current = c
-      lento = setTimeout(() => { if (!c.open) setRed('lenta') }, 10000)
-      c.on('open', () => { clearTimeout(lento); fallos = 0; alguna = true; setRed('conectado'); c.send({ t: 'hola', id: miId, nombre } satisfies Mensaje) })
-      c.on('data', (m) => {
-        const msg = m as Mensaje
-        if (msg.t === 'vista') setV(msg.v)
-        else if (msg.t === 'rechazo') { fin = true; setRed(msg.motivo) }
-      })
-      c.on('close', () => { if (conn.current === c) reintentar() })
-    }
-    ;(async () => {
-      try { peer = await abrirPeer() } catch { if (vivo) setRed('error'); return }
-      if (!vivo) { peer.destroy(); return }
-      peer.on('error', (e) => {
-        if (tipoError(e) !== 'peer-unavailable') return
-        // La sala no existe (o el anfitrión ha cerrado la página).
-        fallos++
-        if (!alguna && fallos >= 3) { fin = true; setRed('no-existe') } else reintentar()
-      })
-      conectar()
-    })()
-    return () => { vivo = false; clearTimeout(espera); clearTimeout(lento); peer?.destroy() }
-  }, [codigo, miId, nombre])
-
-  const enviar = (a: Accion) => { if (conn.current?.open) conn.current.send({ t: 'accion', a } satisfies Mensaje) }
-  return { v, red, enviar }
-}
-
-const COLORES = ['#e0343f', '#f5b83d', '#2e9e6a', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#f97316', '#84cc16', '#06b6d4', '#eab308', '#8b5cf6']
-export const colorJugador = (i: number) => COLORES[i % COLORES.length]
-
-export function Ficha({ nombre, i, tachado, children, grande }: { nombre: string; i: number; tachado?: boolean; children?: React.ReactNode; grande?: boolean }) {
-  return (
-    <span className={`inline-flex items-center gap-2 rounded-full bg-mar/60 py-1 pl-1 pr-3 ring-1 ring-white/10 ${tachado ? 'opacity-45' : ''} ${grande ? 'text-base' : 'text-sm'}`}>
-      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full font-display text-sm font-extrabold text-mar" style={{ background: colorJugador(i) }}>
-        {nombre.slice(0, 1).toUpperCase()}
-      </span>
-      <span className={tachado ? 'line-through' : ''}>{nombre}</span>
-      {children}
-    </span>
-  )
-}
-
-const TEXTO_RED: Partial<Record<Red, string>> = {
-  conectando: 'Conectando…',
-  reconectando: 'Se ha cortado la conexión. Reconectando…',
-  lenta: 'La conexión tarda más de lo normal. Comprobad que el anfitrión sigue con la página abierta; algunas redes (wifi de empresa o del cole) bloquean estas conexiones: prueba con datos móviles.',
-  'no-existe': 'No hay ninguna sala con ese código. Revisa el código o pide que la vuelvan a crear.',
-  empezada: 'Esa partida ya ha empezado. Espera a que vuelvan a la sala para entrar.',
-  llena: 'La sala está llena (12 jugadores).',
-  ocupado: 'No se ha podido abrir la sala con ese código. Crea una sala nueva.',
-  error: 'No se ha podido conectar con el servicio de salas. Comprueba tu conexión a internet.',
-}
+export const useInvitado = (codigo: string, miId: string, nombre: string) => useInvitadoSala<Accion, Vista>('impostor', codigo, miId, nombre)
 
 /** Pantalla de la sala en línea: la usan igual el anfitrión y los invitados. */
 export function PantallaSala({ v, red, enviar, codigo, esAnfitrion, onSalir }: {
   v: Vista | null; red: Red; enviar: (a: Accion) => void; codigo: string; esAnfitrion: boolean; onSalir: () => void
 }) {
-  const [copiado, setCopiado] = useState(false)
-  const compartir = async () => {
-    const url = `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/impostor/?sala=${codigo}`
-    try { if (navigator.share) { await navigator.share({ title: 'El impostor · Fokagames', text: `Únete a mi sala: ${codigo}`, url }); return } } catch { return }
-    if (await copiar(url)) { setCopiado(true); setTimeout(() => setCopiado(false), 2000) }
-  }
-  const aviso = TEXTO_RED[red]
-  const final = ['no-existe', 'empezada', 'llena', 'ocupado', 'error'].includes(red)
-
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <div className="panel flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-niebla">Código de sala</p>
-          <p className="font-display text-4xl font-extrabold tracking-[0.2em] text-berry">{codigo}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {(!v || v.fase === 'lobby') && <Boton variante="acento" onClick={compartir}>{copiado ? 'Enlace copiado' : 'Invitar'}</Boton>}
-          <button type="button" onClick={onSalir} className="rounded-lg px-2 py-1 text-sm text-niebla underline underline-offset-4 hover:text-papel">Salir</button>
-        </div>
-      </div>
-
-      {aviso && (
-        <p role="status" className={`rounded-xl px-4 py-3 text-sm ${final ? 'bg-sombrero/20 ring-1 ring-sombrero' : 'bg-berry/15 ring-1 ring-berry/50'}`}>
-          {!final && <span aria-hidden className="anim-pulso mr-2 inline-block size-2 rounded-full bg-berry align-middle" />}
-          {aviso}
-        </p>
-      )}
-
-      {v && !final && <Fase v={v} enviar={enviar} esAnfitrion={esAnfitrion} />}
-    </div>
+    <MarcoSala codigo={codigo} ruta="/impostor" juego="El impostor" red={red} invitar={!v || v.fase === 'lobby'} onSalir={onSalir}>
+      {v && <Fase v={v} enviar={enviar} esAnfitrion={esAnfitrion} />}
+    </MarcoSala>
   )
 }
 
@@ -223,23 +53,7 @@ function Fase({ v, enviar, esAnfitrion }: { v: Vista; enviar: (a: Accion) => voi
     const n = v.jugadores.length
     return (
       <section className="panel space-y-5 p-5">
-        <div>
-          <h2 className="font-display text-xl font-bold">Jugadores <span className="tabular-nums text-niebla">{n}/12</span></h2>
-          <ul className="mt-3 flex flex-wrap gap-2" aria-live="polite">
-            {v.jugadores.map((j, i) => (
-              <li key={j.id} className="anim-pop">
-                <Ficha nombre={j.nombre} i={i}>
-                  {i === 0 && <span className="text-xs text-berry">anfitrión</span>}
-                  {i === v.yo && i !== 0 && <span className="text-xs text-niebla">tú</span>}
-                  {esAnfitrion && i > 0 && (
-                    <button type="button" onClick={() => enviar({ t: 'echar', i })} aria-label={`Quitar a ${j.nombre}`} className="ml-1 rounded-full px-1 text-niebla hover:text-sombrero">×</button>
-                  )}
-                </Ficha>
-              </li>
-            ))}
-          </ul>
-          {n < MIN_JUGADORES && <p className="mt-3 text-sm text-niebla">Faltan {MIN_JUGADORES - n} para poder empezar. Pasad el código o el enlace.</p>}
-        </div>
+        <ListaEspera jugadores={v.jugadores} yo={v.yo} esAnfitrion={esAnfitrion} onEchar={(i) => enviar({ t: 'echar', i })} min={MIN_JUGADORES} />
         {esAnfitrion ? (
           <>
             <Ajustes config={v.config} maxImpostores={impostoresPosibles(n)} onCambiar={(config) => enviar({ t: 'config', config })} />
@@ -250,7 +64,7 @@ function Fase({ v, enviar, esAnfitrion }: { v: Vista; enviar: (a: Accion) => voi
         ) : (
           <div className="space-y-1 rounded-xl bg-mar/50 p-4 text-sm">
             <p>{v.config.impostores === 1 ? '1 impostor' : '2 impostores'} · {v.config.tipo === 'pista' ? 'el impostor recibe una pista' : 'el impostor recibe un personaje parecido'}</p>
-            <p className="text-niebla"><span aria-hidden className="anim-pulso mr-2 inline-block size-2 rounded-full bg-acierto align-middle" />Esperando a que {anfitrion} empiece la partida…</p>
+            <Esperando>Esperando a que {anfitrion} empiece la partida…</Esperando>
           </div>
         )}
       </section>
@@ -377,4 +191,3 @@ export function VerCarta({ carta }: { carta: CartaMini }) {
   )
 }
 
-export type { Config }
