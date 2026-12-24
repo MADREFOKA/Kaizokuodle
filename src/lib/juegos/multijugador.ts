@@ -126,16 +126,61 @@ export function parecido(p: Personaje, personajes: Personaje[], r: () => number,
     .sort((a, b) => b.s - a.s)[0].q
 }
 
-/** Pista para el impostor: un dato del personaje que no lo delata del todo. */
-export function pistaImpostor(p: Personaje, r: () => number): string {
-  const opciones = [
-    p.afiliaciones[0] && `Está relacionado con ${p.afiliaciones[0]}`,
-    p.debutArco && `Aparece por primera vez en ${p.debutArco}`,
-    p.razas.find((x) => x !== 'Humano') && `Es de raza ${p.razas.find((x) => x !== 'Humano')!.toLowerCase()}`,
-    p.frutaTipos[0] && `Tiene una fruta ${p.frutaTipos[0]}`,
-    p.origen && !['Desconocido'].includes(p.origen) && `Nació en ${p.origen === 'Grand Line' ? 'el ' : ''}${p.origen}`,
-  ].filter((x): x is string => !!x)
-  return opciones.length ? opciones[Math.floor(r() * opciones.length)] : 'Es un personaje de One Piece'
+type Dato = { texto: string; cumple: (q: Personaje) => boolean }
+
+/** Datos que se pueden dar como pista sobre `p` (cada uno con la prueba para contar a quién más le vale). */
+function datosDe(p: Personaje): Dato[] {
+  const d: Dato[] = []
+  for (const a of p.afiliaciones) d.push({ texto: `Es o ha sido de ${a}`, cumple: (q) => q.afiliaciones.includes(a) })
+  for (const o of p.ocupaciones) d.push({ texto: `Ocupación: ${o}`, cumple: (q) => q.ocupaciones.includes(o) })
+  if (p.islaOrigen) d.push({ texto: `Nació en ${p.islaOrigen}`, cumple: (q) => q.islaOrigen === p.islaOrigen })
+  if (p.origen && p.origen !== 'Desconocido') d.push({ texto: `Nació en ${p.origen === 'Grand Line' ? 'el ' : ''}${p.origen}`, cumple: (q) => q.origen === p.origen })
+  for (const r of p.razas) if (r !== 'Humano') d.push({ texto: `Es de raza ${r.toLowerCase()}`, cumple: (q) => q.razas.includes(r) })
+  for (const t of p.frutaTipos) d.push({ texto: `Tiene una fruta del diablo de tipo ${t}`, cumple: (q) => q.frutaTipos.includes(t) })
+  if (!p.frutaTipos.length) d.push({ texto: 'No tiene fruta del diablo', cumple: (q) => !q.frutaTipos.length })
+  for (const h of p.haki) d.push({ texto: `Usa ${h.toLowerCase()}`, cumple: (q) => q.haki.includes(h) })
+  for (const a of p.armas) d.push({ texto: `Lucha con ${a}`, cumple: (q) => q.armas.includes(a) })
+  if (p.debutArco) d.push({ texto: `Aparece por primera vez en ${p.debutArco}`, cumple: (q) => q.debutArco === p.debutArco })
+  if (p.debutSaga) d.push({ texto: `Aparece por primera vez en la saga ${p.debutSaga}`, cumple: (q) => q.debutSaga === p.debutSaga })
+  if (p.estado === 'Muerto') d.push({ texto: 'Ha muerto', cumple: (q) => q.estado === 'Muerto' })
+  if (p.sexo === 'Femenino') d.push({ texto: 'Es mujer', cumple: (q) => q.sexo === 'Femenino' })
+  if (p.sexo === 'Masculino') d.push({ texto: 'Es hombre', cumple: (q) => q.sexo === 'Masculino' })
+  for (const [m, t] of [[1e9, '1.000 millones'], [3e8, '300 millones'], [1e8, '100 millones']] as const) {
+    if ((p.recompensa ?? 0) >= m) { d.push({ texto: `Su recompensa supera los ${t} de berries`, cumple: (q) => (q.recompensa ?? 0) >= m }); break }
+  }
+  return d
+}
+
+const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
+
+/**
+ * Pista para el impostor: un dato que encaje con el personaje y con unos pocos más del grupo
+ * de personajes posibles (ni tan general como «nació en el Grand Line», ni tan concreto que lo delate).
+ * Si ningún dato suelto vale, junta dos («Es mujer. Además, tiene una fruta de tipo Logia»).
+ */
+export function pistaImpostor(p: Personaje, r: () => number, grupo: Personaje[] = [p]): string {
+  const otros = grupo.filter((q) => q.id !== p.id)
+  const max = Math.max(4, Math.round(otros.length * 0.04))
+  const datos = datosDe(p).map((d) => ({ ...d, n: otros.filter(d.cumple).length }))
+  const buena = (n: number) => n >= 2 && n <= max
+  const elegir = <T,>(l: T[]) => l[Math.floor(r() * l.length)]
+
+  const sueltos = datos.filter((d) => buena(d.n))
+  if (sueltos.length) return elegir(sueltos).texto
+
+  const amplios = datos.filter((d) => d.n > max)
+  const pares: string[] = []
+  for (let i = 0; i < amplios.length; i++) {
+    for (let j = i + 1; j < amplios.length; j++) {
+      const n = otros.filter((q) => amplios[i].cumple(q) && amplios[j].cumple(q)).length
+      if (buena(n)) pares.push(`${amplios[i].texto}. Además, ${minuscula(amplios[j].texto)}`)
+    }
+  }
+  if (pares.length) return elegir(pares)
+
+  // Sin nada mejor: el dato más concreto que no lo delate del todo.
+  const resto = datos.filter((d) => d.n >= 1).sort((a, b) => a.n - b.n)
+  return resto[0]?.texto ?? datos[0]?.texto ?? 'Es un personaje de One Piece'
 }
 
 export type AjustesImpostor = { jugadores: number; impostores: number; tipo: 'pista' | 'parecido'; dificultad: 2 | 3 | 5 }
@@ -174,7 +219,7 @@ export function repartoImpostor(personajes: Personaje[], semilla: string, a: Aju
   const secreto = base[Math.floor(r() * base.length)]
   const impostores = new Set(barajar([...Array(a.jugadores).keys()], r).slice(0, a.impostores))
   const otro = parecido(secreto, base, r, dificultad)
-  const pista = pistaImpostor(secreto, r)
+  const pista = pistaImpostor(secreto, r, base)
   const empieza = Math.floor(r() * a.jugadores)
   const carta = (i: number): Carta =>
     !impostores.has(i) ? { impostor: false, personaje: secreto, pista: null }
