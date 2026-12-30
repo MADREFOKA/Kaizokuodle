@@ -88,11 +88,11 @@ function GridJuego({ personajes, banco }: { personajes: Personaje[]; banco: Cond
     }
   }
 
-  const cabecera = 'flex items-center justify-center rounded-xl bg-tinta/70 p-2 text-center font-display text-sm font-bold leading-tight sm:text-base'
+  const cabecera = 'flex items-center justify-center rounded-xl bg-tinta/70 p-1.5 text-center font-display text-xs font-bold leading-tight sm:text-sm'
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
         <SelectorModo modo={modo} onCambiar={cambiarModo} />
         <p className="text-niebla">
           Intentos: <strong className="tabular-nums text-papel">{Math.max(0, INTENTOS - intentosUsados)}</strong> de {INTENTOS}
@@ -117,7 +117,7 @@ function GridJuego({ personajes, banco }: { personajes: Personaje[]; banco: Cond
       <p aria-live="polite" className="min-h-6 text-center text-parcial">{aviso}</p>
 
       {/* El ancho se limita también por la altura de la pantalla, para que el 3×3 quepa entero a la vista. */}
-      <div className="mx-auto grid w-full max-w-[min(42rem,max(20rem,calc((100dvh-27rem)*1.1)))] grid-cols-[minmax(0,0.8fr)_repeat(3,minmax(0,1fr))] gap-2">
+      <div className="mx-auto grid w-full max-w-[min(42rem,max(20rem,calc((100dvh-24rem)*1.15)))] grid-cols-[minmax(0,0.8fr)_repeat(3,minmax(0,1fr))] gap-2">
         <div />
         {tablero.columnas.map((c) => <div key={c.id} className={cabecera}>{c.texto}</div>)}
         {tablero.filas.map((f, fi) => (
