@@ -9,9 +9,9 @@ export function ComoSeJuega({ id }: { id: IdJuego }) {
   return (
     <>
       <button onClick={() => setAbierto(true)}
-        className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-1.5 text-sm font-bold text-niebla ring-1 ring-white/12 hover:bg-white/[0.13] hover:text-papel">
+        className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-sm font-bold text-niebla ring-1 ring-white/12 hover:bg-white/[0.13] hover:text-papel sm:px-3">
         <span aria-hidden className="grid size-5 place-items-center rounded-full bg-tinta-2 text-xs">?</span>
-        Cómo se juega
+        <span className="max-sm:sr-only">Cómo se juega</span>
       </button>
       <Modal abierto={abierto} onCerrar={() => setAbierto(false)} titulo={`Cómo se juega: ${j.nombre}`}>
         <ol className="space-y-3">

@@ -20,7 +20,6 @@ function Flecha({ direccion, enLinea }: { direccion: Celda['direccion']; enLinea
 }
 
 export function TablaIntentos({ intentos, objetivo, nuevo }: { intentos: Personaje[]; objetivo: Personaje; nuevo: number | null }) {
-  if (!intentos.length) return null
   const ancho = ANCHO_PERSONAJE + COLUMNAS.reduce((t, c) => t + c.ancho + 4, 0)
   return (
     <div className="-mx-4 overflow-x-auto px-4 pb-3 [perspective:900px]">
@@ -40,6 +39,17 @@ export function TablaIntentos({ intentos, objetivo, nuevo }: { intentos: Persona
           </tr>
         </thead>
         <tbody>
+          {!intentos.length && (
+            // Antes del primer intento: una fila vacía para que se vea qué se va a comparar.
+            <tr aria-hidden>
+              <th scope="row" className="sticky left-0 z-10 bg-mar p-0">
+                <div className="grid h-[72px] place-items-center rounded-xl border-2 border-dashed border-white/12 font-display text-2xl text-niebla/50">?</div>
+              </th>
+              {COLUMNAS.map((c) => (
+                <td key={c.clave} className="p-0"><div className="h-[72px] rounded-xl border-2 border-dashed border-white/10" /></td>
+              ))}
+            </tr>
+          )}
           {[...intentos].reverse().map((p) => {
             const celdas = comparar(p, objetivo)
             const animar = p.id === nuevo

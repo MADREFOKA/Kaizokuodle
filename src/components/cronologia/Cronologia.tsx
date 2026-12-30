@@ -13,7 +13,7 @@ export function Cronologia({ personajes }: { personajes: ConDebut[] }) {
   const porId = new Map(personajes.map((p) => [p.id, p]))
   const diaria = () => {
     const fecha = hoy()
-    const ronda = generarRonda(personajes, rngDiario('cronologia', fecha), 3)
+    const ronda = generarRonda(personajes, rngDiario('cronologia', fecha), 2)
     const guardado = leerDiario<Estado>('cronologia', fecha)
     return { fecha, estado: guardado ?? { orden: ronda.map((p) => p.id), intentos: [] } }
   }

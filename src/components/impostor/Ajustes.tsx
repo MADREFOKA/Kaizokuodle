@@ -1,5 +1,6 @@
 'use client'
 import type { Config } from '@/lib/juegos/impostorSala'
+import { ElegirNivel } from '../ElegirNivel'
 
 const opcion = (activo: boolean) =>
   `rounded-full px-4 py-2 font-bold ring-1 transition disabled:opacity-30 ${activo ? 'bg-papel text-mar ring-papel' : 'ring-white/15 text-niebla hover:text-papel hover:ring-white/30'}`
@@ -26,14 +27,7 @@ export function Ajustes({ config: c, maxImpostores, onCambiar }: { config: Confi
           {c.tipo === 'pista' ? 'Sabe que es el impostor y recibe un dato del personaje.' : 'Recibe otro personaje relacionado y no sabe que es el impostor.'}
         </p>
       </fieldset>
-      <fieldset>
-        <legend className="mb-2 text-sm text-niebla">Personajes</legend>
-        <div className="flex flex-wrap gap-2">
-          {([[2, 'Muy conocidos'], [3, 'Conocidos'], [5, 'Todos']] as const).map(([d, t]) => (
-            <button key={d} type="button" onClick={() => cambiar({ dificultad: d })} className={opcion(c.dificultad === d)}>{t}</button>
-          ))}
-        </div>
-      </fieldset>
+      <ElegirNivel valor={c.dificultad} onCambiar={(dificultad) => cambiar({ dificultad })} />
     </div>
   )
 }

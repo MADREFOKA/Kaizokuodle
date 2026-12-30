@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { CONOCIDOS, hasta } from '@/lib/juegos/dificultad'
 import { barajar } from '@/lib/azar'
 import { leer, guardar } from '@/lib/guardado'
 import { formatoBerry } from '@/lib/texto'
@@ -14,7 +15,7 @@ type Fase = 'pregunta' | 'acierto' | 'fallo'
 export function MayorMenor({ personajes }: { personajes: ConRecompensa[] }) {
   const [todos, setTodos] = useState(false)
   const nuevaBaraja = (incluirTodos = todos) =>
-    barajar(personajes.filter((p) => incluirTodos || p.dificultad <= 3), Math.random)
+    barajar(incluirTodos ? personajes : hasta(personajes, CONOCIDOS, 30), Math.random)
 
   const [baraja, setBaraja] = useState(() => nuevaBaraja())
   const [pos, setPos] = useState(0) // baraja[pos] = conocido, baraja[pos + 1] = oculto

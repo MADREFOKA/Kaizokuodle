@@ -1,4 +1,5 @@
 import type { Personaje } from '@/lib/types'
+import { CONOCIDOS, hasta } from './dificultad'
 import { barajar, rngDiario } from '@/lib/azar'
 
 /**
@@ -85,10 +86,10 @@ export type Tablero = { filas: Condicion[]; columnas: Condicion[] }
 
 /**
  * Grid 3×3: ninguna familia aparece a la vez en filas y columnas, y cada cruce tiene
- * al menos `minimo` respuestas en total y alguna conocida (dificultad ≤ 3).
+ * al menos `minimo` respuestas en total y alguna conocida (dificultad ≤ 2).
  */
 export function generarGrid(personajes: Personaje[], banco: Condicion[], r: () => number, minimo = 3): Tablero | null {
-  const conocidos = personajes.filter((p) => p.dificultad <= 3)
+  const conocidos = hasta(personajes, CONOCIDOS, 150)
   // Condiciones demasiado amplias (más de 40 % del total) hacen el tablero trivial.
   const utiles = banco.filter((c) => { const n = respuestas(personajes, c).length; return n >= 8 && n < personajes.length * 0.4 })
   for (let intento = 0; intento < 4000; intento++) {
@@ -115,8 +116,8 @@ export function generarGrid(personajes: Personaje[], banco: Condicion[], r: () =
 export type Grupo = { condicion: Condicion; personajes: Personaje[] }
 
 /** Conexiones: 4 condiciones de familias distintas y 4 personajes por grupo que solo encajan en el suyo. */
-export function generarConexiones(personajes: Personaje[], banco: Condicion[], r: () => number, dificultadMax = 3): Grupo[] | null {
-  const pool = personajes.filter((p) => p.dificultad <= dificultadMax)
+export function generarConexiones(personajes: Personaje[], banco: Condicion[], r: () => number, dificultadMax = CONOCIDOS): Grupo[] | null {
+  const pool = hasta(personajes, dificultadMax, 150)
   const candidatas = banco.filter((c) => respuestas(pool, c).length >= 6)
   for (let intento = 0; intento < 2000; intento++) {
     const elegidas: Condicion[] = []
@@ -136,7 +137,7 @@ export function generarConexiones(personajes: Personaje[], banco: Condicion[], r
 
 /** Cartón de bingo 4×4: condiciones distintas con suficientes personajes conocidos cada una. */
 export function generarCarton(personajes: Personaje[], banco: Condicion[], r: () => number): Condicion[] {
-  const pool = personajes.filter((p) => p.dificultad <= 3)
+  const pool = hasta(personajes, CONOCIDOS, 150)
   // Con todos los personajes se piden ~12 por casilla; con menos (modo sin spoilers), proporcionalmente menos.
   const minimo = Math.max(5, Math.min(12, Math.round(pool.length * 0.02)))
   const validas = barajar(banco.filter((c) => { const n = respuestas(pool, c).length; return n >= minimo && n < pool.length * 0.4 }), r)

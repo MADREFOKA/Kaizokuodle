@@ -2,6 +2,9 @@ import type { Personaje } from '@/lib/types'
 import { barajar, hash, rng } from '@/lib/azar'
 import { sufijoSpoiler } from '@/lib/contexto'
 import { respuestas, type Condicion } from './condiciones'
+import { CONOCIDOS, conDificultad, hasta, MUY_CONOCIDOS, type Nivel } from './dificultad'
+
+export { conDificultad }
 
 /** Letras sin ambigüedad (sin I, L, O, 0, 1) para dictar el código en voz alta. */
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -47,8 +50,7 @@ export function preguntasUtiles(banco: Condicion[], quedan: Personaje[]) {
 /** 20 personajes conocidos para Quién es quién, con variedad de afiliaciones. */
 export function tableroQuien(personajes: Personaje[], codigo: string, n = 20): Personaje[] {
   const r = rngCodigo('quien', codigo)
-  const conocidos = personajes.filter((p) => p.dificultad <= 2)
-  const pool = conocidos.length >= n * 2 ? conocidos : personajes
+  const pool = hasta(personajes, MUY_CONOCIDOS, n * 3)
   const elegidos: Personaje[] = []
   const porAfiliacion = new Map<string, number>()
   for (const p of barajar(pool, r)) {
@@ -102,7 +104,7 @@ export const IDEAS_PROPIAS = [
 
 /** Temáticas posibles para Torres: ni muy pequeñas ni muy amplias. */
 export function tematicasTorre(personajes: Personaje[], banco: Condicion[]) {
-  const conocidos = personajes.filter((p) => p.dificultad <= 3)
+  const conocidos = hasta(personajes, CONOCIDOS, 150)
   return banco
     .map((c) => ({ c, n: respuestas(conocidos, c).length }))
     .filter(({ n }) => n >= 8 && n < conocidos.length * 0.35)
@@ -183,34 +185,10 @@ export function pistaImpostor(p: Personaje, r: () => number, grupo: Personaje[] 
   return resto[0]?.texto ?? datos[0]?.texto ?? 'Es un personaje de One Piece'
 }
 
-export type AjustesImpostor = { jugadores: number; impostores: number; tipo: 'pista' | 'parecido'; dificultad: 2 | 3 | 5 }
+export type AjustesImpostor = { jugadores: number; impostores: number; tipo: 'pista' | 'parecido'; dificultad: Nivel }
 export type Carta = { impostor: boolean; personaje: Personaje | null; pista: string | null }
 
-const DIF = { F: 2, N: 3, D: 5 } as const
-const DIF_LETRA = { 2: 'F', 3: 'N', 5: 'D' } as const
 
-/** Código de impostor: 4 letras + ajustes (p. ej. «QKTR6P1N» = 6 jugadores, pista, 1 impostor, normal). */
-export const codigoImpostor = (base: string, a: AjustesImpostor) =>
-  `${base}${a.jugadores}${a.tipo === 'pista' ? 'P' : 'S'}${a.impostores}${DIF_LETRA[a.dificultad]}`
-
-export function leerCodigoImpostor(codigo: string): { base: string; ajustes: AjustesImpostor } | null {
-  const m = limpiarCodigo(codigo).match(/^([A-Z2-9]{4})(1[0-2]|[3-9])([PS])([12])([FND])$/)
-  if (!m) return null
-  const ajustes: AjustesImpostor = { jugadores: Number(m[2]), tipo: m[3] === 'P' ? 'pista' : 'parecido', impostores: Number(m[4]), dificultad: DIF[m[5] as keyof typeof DIF] }
-  return ajustes.impostores < ajustes.jugadores - 1 ? { base: m[1], ajustes } : null
-}
-
-/**
- * Personajes hasta la dificultad pedida; si no llegan a `minimo` (p. ej. con el modo sin spoilers
- * en un capítulo bajo), se sube la dificultad de uno en uno en vez de usar todos de golpe.
- */
-export function conDificultad(personajes: Personaje[], max: number, minimo: number) {
-  for (let d = max; d <= 5; d++) {
-    const lista = personajes.filter((p) => p.dificultad <= d)
-    if (lista.length >= minimo || d === 5) return { lista: lista.length ? lista : personajes, dificultad: d }
-  }
-  return { lista: personajes, dificultad: 5 }
-}
 
 /** Reparto de una ronda: el mismo en todos los móviles con el mismo código y número de ronda. */
 export function repartoImpostor(personajes: Personaje[], semilla: string, a: AjustesImpostor) {

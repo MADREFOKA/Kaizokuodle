@@ -64,9 +64,9 @@ export default function Inicio() {
       <section aria-labelledby="amigos">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
           <Titulo id="amigos" color="var(--sombrero)">Para jugar con amigos</Titulo>
-          <p className="text-sm text-niebla">En persona o por llamada, cada uno con su móvil o pasando uno.</p>
+          <p className="text-sm text-niebla">Crea una sala y jugad cada uno desde su móvil, o pasaos uno.</p>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {grupo.map((j, i) => (
             <Tarjeta key={j.id} j={j} i={solo.length + i}
               etiqueta={<span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-bold text-niebla">{j.multijugador}</span>} />

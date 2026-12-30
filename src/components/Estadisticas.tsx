@@ -11,9 +11,9 @@ export function BotonEstadisticas({ id }: { id: IdJuego }) {
   return (
     <>
       <button onClick={() => setAbierto(true)}
-        className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-1.5 text-sm font-bold text-niebla ring-1 ring-white/12 hover:bg-white/[0.13] hover:text-papel">
+        className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-sm font-bold text-niebla ring-1 ring-white/12 hover:bg-white/[0.13] hover:text-papel sm:px-3">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden fill="currentColor"><rect x="1" y="8" width="3" height="7" rx="1" /><rect x="6.5" y="4" width="3" height="11" rx="1" /><rect x="12" y="1" width="3" height="14" rx="1" /></svg>
-        Estadísticas
+        <span className="max-sm:sr-only">Estadísticas</span>
       </button>
       <Modal abierto={abierto} onCerrar={() => setAbierto(false)} titulo={`Tus estadísticas: ${j.nombre}`}>
         <Panel id={id} />

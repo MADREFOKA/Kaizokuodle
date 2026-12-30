@@ -5,11 +5,11 @@
 import { barajar, rng } from '@/lib/azar'
 import { normalizar } from '@/lib/texto'
 import type { Personaje } from '@/lib/types'
-import { conDificultad } from './multijugador'
+import { conDificultad, type Nivel } from './dificultad'
 import { entrar, type Jugador, type Mini } from './sala'
 
 export const MIN_JUGADORES = 2
-export type Dificultad = 2 | 3 | 5
+export type Dificultad = Nivel
 
 export const mini = (p: Personaje): Mini => ({ id: p.id, nombre: p.nombre, imagen: p.imagen })
 

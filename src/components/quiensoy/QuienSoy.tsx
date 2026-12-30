@@ -8,7 +8,9 @@ import {
   aplicarQS, clasificacion, mini, MIN_JUGADORES, nuevaSalaQS, repartirPersonajes, terminado, vistaQS,
   type AccionQS, type Dificultad, type EstadoQS, type VistaQS,
 } from '@/lib/juegos/quienSoy'
+import { textoNivel } from '@/lib/juegos/dificultad'
 import { Buscador } from '../Buscador'
+import { ElegirNivel } from '../ElegirNivel'
 import { Modal } from '../Modal'
 import { Retrato } from '../Retrato'
 import { Boton } from '../ui'
@@ -58,27 +60,11 @@ export function QuienSoy({ personajes }: { personajes: Personaje[] }) {
   return <Menu invitacion={invitacion} id={id} personajes={personajes} onIr={ir} />
 }
 
-const opcion = (activo: boolean) =>
-  `rounded-full px-4 py-2 font-bold ring-1 transition ${activo ? 'bg-papel text-mar ring-papel' : 'ring-white/15 text-niebla hover:text-papel hover:ring-white/30'}`
-
-function ElegirDificultad({ valor, onCambiar }: { valor: Dificultad; onCambiar: (d: Dificultad) => void }) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm text-niebla">Personajes</legend>
-      <div className="flex flex-wrap gap-2">
-        {([[2, 'Muy conocidos'], [3, 'Conocidos'], [5, 'Todos']] as const).map(([d, t]) => (
-          <button key={d} type="button" onClick={() => onCambiar(d)} className={opcion(valor === d)}>{t}</button>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
 function Menu({ invitacion, id, personajes, onIr }: { invitacion: string; id: string; personajes: Personaje[]; onIr: (p: Pantalla) => void }) {
-  const [dificultad, setDificultad] = useState<Dificultad>(() => leer<Dificultad>('quiensoy:dificultad', 2))
+  const [dificultad, setDificultad] = useState<Dificultad>(() => leer<Dificultad>('quiensoy:nivel', 1))
   const [n, setN] = useState(() => Math.min(12, Math.max(2, leer('quiensoy:jugadores', 4))))
   const [nombres, setNombres] = useState<string[]>(() => leer<string[]>('quiensoy:nombres', []))
-  const ponerD = (d: Dificultad) => { setDificultad(d); guardar('quiensoy:dificultad', d) }
+  const ponerD = (d: Dificultad) => { setDificultad(d); guardar('quiensoy:nivel', d) }
   const ponerN = (x: number) => { setN(x); guardar('quiensoy:jugadores', x) }
   const ponerJugador = (i: number, v: string) => { const l = [...nombres]; l[i] = v.slice(0, 20); setNombres(l); guardar('quiensoy:nombres', l) }
 
@@ -118,7 +104,7 @@ function Menu({ invitacion, id, personajes, onIr }: { invitacion: string; id: st
             ))}
           </ol>
         </fieldset>
-        <ElegirDificultad valor={dificultad} onCambiar={ponerD} />
+        <ElegirNivel valor={dificultad} onCambiar={ponerD} />
         <Boton className="w-full" onClick={frente}>Empezar en este móvil</Boton>
       </section>
     </div>
@@ -156,8 +142,6 @@ function PantallaSala({ v, red, enviar, codigo, esAnfitrion, personajes, onSalir
   )
 }
 
-const DIFICULTAD = { 2: 'Muy conocidos', 3: 'Conocidos', 5: 'Todos los personajes' } as const
-
 function Fase({ v, enviar, esAnfitrion, personajes }: { v: VistaQS; enviar: (a: AccionQS) => void; esAnfitrion: boolean; personajes: Personaje[] }) {
   const [adivinando, setAdivinando] = useState(false)
   const nombres = v.jugadores.map((j) => j.nombre)
@@ -170,12 +154,12 @@ function Fase({ v, enviar, esAnfitrion, personajes }: { v: VistaQS; enviar: (a: 
         <ListaEspera jugadores={v.jugadores} yo={v.yo} esAnfitrion={esAnfitrion} onEchar={(i) => enviar({ t: 'echar', i })} min={MIN_JUGADORES} />
         {esAnfitrion ? (
           <>
-            <ElegirDificultad valor={v.dificultad} onCambiar={(d) => enviar({ t: 'dificultad', d })} />
+            <ElegirNivel valor={v.dificultad} onCambiar={(d) => enviar({ t: 'dificultad', d })} />
             <Boton variante="primario" className="w-full text-lg" disabled={n < MIN_JUGADORES} onClick={() => enviar({ t: 'empezar' })}>Empezar con {n} jugadores</Boton>
           </>
         ) : (
           <div className="space-y-1 rounded-xl bg-mar/50 p-4 text-sm">
-            <p>{DIFICULTAD[v.dificultad]}</p>
+            <p>Personajes: {textoNivel(v.dificultad)}</p>
             <Esperando>Esperando a que {anfitrion} empiece la partida…</Esperando>
           </div>
         )}

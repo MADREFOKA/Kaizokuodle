@@ -134,7 +134,7 @@ function Carta({ p, tumbado, mio, onClick, onInfo, etiqueta }: { p: Personaje; t
   return (
     <div className="relative">
       <button type="button" onClick={onClick} aria-label={etiqueta} aria-pressed={tumbado}
-        className={`ficha flex w-full flex-col items-center gap-1 rounded-xl p-2 text-center transition-all duration-300 [transform-style:preserve-3d] ${mio ? 'bg-berry/25 ring-2 ring-berry' : tumbado ? 'bg-black/40 opacity-35 grayscale motion-safe:scale-90 motion-safe:rotate-x-12' : 'bg-tinta hover:bg-tinta-2'}`}>
+        className={`ficha flex w-full flex-col items-center gap-1 rounded-xl p-2 text-center transition-[opacity,scale,transform,background-color,filter] duration-300 ease-[var(--ease-out)] [transform-style:preserve-3d] ${mio ? 'bg-berry/25 ring-2 ring-berry' : tumbado ? 'bg-black/40 opacity-35 grayscale motion-safe:scale-90 motion-safe:rotate-x-12' : 'bg-tinta hover:bg-tinta-2'}`}>
         <Retrato src={p.imagen} alt="" size={64} />
         <span className="line-clamp-2 min-h-[2lh] text-xs font-bold leading-tight sm:text-sm">{p.nombre}</span>
       </button>

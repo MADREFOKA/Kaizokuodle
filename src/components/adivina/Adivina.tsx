@@ -1,5 +1,6 @@
 'use client'
 import { useRegistrarDiario } from '@/lib/estadisticas'
+import { hasta } from '@/lib/juegos/dificultad'
 import { useMemo, useState } from 'react'
 import type { Personaje } from '@/lib/types'
 import { comparar } from '@/lib/juegos/adivina'
@@ -13,7 +14,7 @@ import { Boton, PanelFinal, Pistas, SelectorModo, copiar, type Pista } from '../
 
 type Modo = 'diario' | 'libre'
 const UMBRALES = [4, 7, 10] // intentos para desbloquear cada pista
-const DIFICULTAD_DIARIO = 2 // el reto diario sale de los personajes más conocidos
+const DIFICULTAD_DIARIO = 1 // el reto diario sale de los personajes muy conocidos
 
 function leerIntentos(fecha: string): number[] {
   // Formato antiguo {fecha, intentos} o el común {fecha, estado}.
@@ -27,8 +28,7 @@ export function Adivina({ personajes }: { personajes: Personaje[] }) {
   const porId = useMemo(() => new Map(personajes.map((p) => [p.id, p])), [personajes])
   const retoDiario = () => {
     const f = hoy()
-    const conocidos = personajes.filter((p) => p.dificultad <= DIFICULTAD_DIARIO)
-    const pool = conocidos.length >= 10 ? conocidos : personajes
+    const pool = hasta(personajes, DIFICULTAD_DIARIO, 30)
     return { fecha: f, objetivoId: elegir(pool, rngDiario('adivina', f)).id, intentos: leerIntentos(f) }
   }
   // Se monta solo en el cliente (ver SoloCliente): la fecha de España y el progreso guardado se leen al iniciar.
@@ -38,7 +38,7 @@ export function Adivina({ personajes }: { personajes: Personaje[] }) {
   const [objetivoId, setObjetivoId] = useState(inicial.objetivoId)
   const [intentos, setIntentos] = useState<number[]>(inicial.intentos)
   const [nuevo, setNuevo] = useState<number | null>(null)
-  const [dificultadMax, setDificultadMax] = useState(3)
+  const [dificultadMax, setDificultadMax] = useState(2)
   const [rendido, setRendido] = useState(false)
   const [copiado, setCopiado] = useState(false)
 

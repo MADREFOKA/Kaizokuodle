@@ -9,8 +9,12 @@ export type Pregunta = { tipo: 'usuario'; frutaId: number } | { tipo: 'fruta'; p
 export const POR_PARTIDA = 5
 export const INTENTOS = 3
 
-export function generarPreguntas(frutas: FrutaJuego[], porId: Map<number, UsuarioJuego>, r: () => number, n: number, dificultadMax: number): Pregunta[] {
-  const conocidas = frutas.filter((f) => f.usuarios.some((u) => (porId.get(u)?.dificultad ?? 9) <= dificultadMax))
+export function generarPreguntas(frutas: FrutaJuego[], porId: Map<number, UsuarioJuego>, r: () => number, n: number, maxPedida: number): Pregunta[] {
+  // Si con esa dificultad no hay frutas de sobra, se sube de uno en uno.
+  let dificultadMax = maxPedida
+  const conUsuario = (d: number) => frutas.filter((f) => f.usuarios.some((u) => (porId.get(u)?.dificultad ?? 9) <= d))
+  while (dificultadMax < 5 && conUsuario(dificultadMax).length < n * 2) dificultadMax++
+  const conocidas = conUsuario(dificultadMax)
   return barajar(conocidas, r).slice(0, n).map((f, i) => {
     if (i % 2 === 0) return { tipo: 'usuario', frutaId: f.id }
     const usuarios = f.usuarios.filter((u) => (porId.get(u)?.dificultad ?? 9) <= dificultadMax)

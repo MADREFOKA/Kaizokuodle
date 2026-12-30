@@ -22,7 +22,7 @@ type Pantalla =
   | { t: 'invitado'; codigo: string; nombre: string }
 
 const CLAVE = 'impostor:pantalla'
-const CONFIG: Config = { impostores: 1, tipo: 'pista', dificultad: 3 }
+const CONFIG: Config = { impostores: 1, tipo: 'pista', dificultad: 2 }
 const nombresPorDefecto = (n: number, previos: string[] = []) => [...Array(n).keys()].map((i) => previos[i]?.trim() || `Jugador ${i + 1}`)
 
 export function Impostor({ personajes }: { personajes: Personaje[] }) {
@@ -58,12 +58,12 @@ function SalaInvitado({ codigo, nombre, id, onSalir }: { codigo: string; nombre:
 
 
 function Menu({ invitacion, id, onIr }: { invitacion: string; id: string; onIr: (p: Pantalla) => void }) {
-  const [config, setConfig] = useState<Config>(() => ({ ...CONFIG, ...leer<Partial<Config>>('impostor:ajustes', {}) }))
-  const [n, setN] = useState(() => Math.min(12, Math.max(3, leer<{ jugadores?: number }>('impostor:ajustes', {}).jugadores ?? 5)))
+  const [config, setConfig] = useState<Config>(() => ({ ...CONFIG, ...leer<Partial<Config>>('impostor:ajustes2', {}) }))
+  const [n, setN] = useState(() => Math.min(12, Math.max(3, leer<{ jugadores?: number }>('impostor:ajustes2', {}).jugadores ?? 5)))
   const [nombres, setNombres] = useState<string[]>(() => leer<string[]>('impostor:nombres', []))
 
-  const ponerConfig = (c: Config) => { setConfig(c); guardar('impostor:ajustes', { ...c, jugadores: n }) }
-  const ponerN = (x: number) => { setN(x); guardar('impostor:ajustes', { ...config, jugadores: x }) }
+  const ponerConfig = (c: Config) => { setConfig(c); guardar('impostor:ajustes2', { ...c, jugadores: n }) }
+  const ponerN = (x: number) => { setN(x); guardar('impostor:ajustes2', { ...config, jugadores: x }) }
   const ponerJugador = (i: number, v: string) => { const l = [...nombres]; l[i] = v.slice(0, 20); setNombres(l); guardar('impostor:nombres', l) }
   const unMovil = () => {
     const ajustes = { ...config, jugadores: n, impostores: n >= 6 ? config.impostores : 1 }

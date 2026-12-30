@@ -18,7 +18,7 @@ export function AdivinaFruta({ frutas, personajes }: { frutas: FrutaJuego[]; per
 
   const diaria = () => {
     const fecha = hoy()
-    const preguntas = generarPreguntas(frutas, porId, rngDiario('fruta', fecha), POR_PARTIDA, 2)
+    const preguntas = generarPreguntas(frutas, porId, rngDiario('fruta', fecha), POR_PARTIDA, 1)
     return { fecha, estado: leerDiario<Estado>('fruta', fecha) ?? { preguntas, respuestas: preguntas.map(() => []) } }
   }
   const libre = (): Estado => {

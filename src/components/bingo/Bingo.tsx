@@ -5,6 +5,7 @@ import type { Personaje } from '@/lib/types'
 import { barajar, hoy, rngDiario } from '@/lib/azar'
 import { guardarDiario, leerDiario } from '@/lib/guardado'
 import { bancoDeCondiciones, cartonCompleto, generarCarton, generarConSemilla, type Condicion } from '@/lib/juegos/condiciones'
+import { CONOCIDOS, hasta } from '@/lib/juegos/dificultad'
 import { Retrato } from '../Retrato'
 import { Boton, PanelFinal, SelectorModo, copiar, type Modo } from '../ui'
 
@@ -34,7 +35,7 @@ function BingoJuego({ personajes, banco }: { personajes: Personaje[]; banco: Con
 
   const carton = useMemo(() => generarConSemilla('bingo', estado.semilla, (r) => cartonCompleto(generarCarton(personajes, banco, r)))!, [personajes, banco, estado.semilla])
   const mazo = useMemo(
-    () => barajar(personajes.filter((p) => p.dificultad <= 3), rngDiario('bingo-mazo', estado.semilla)).slice(0, MAZO),
+    () => barajar(hasta(personajes, CONOCIDOS, MAZO * 3), rngDiario('bingo-mazo', estado.semilla)).slice(0, MAZO),
     [personajes, estado.semilla],
   )
   const porId = useMemo(() => new Map(personajes.map((p) => [p.id, p])), [personajes])
@@ -111,7 +112,7 @@ function BingoJuego({ personajes, banco }: { personajes: Personaje[]; banco: Con
 
       <p aria-live="polite" className={`min-h-6 text-center ${iluminar === estado.turno && !terminado ? 'text-berry' : aviso?.ok ? 'text-acierto' : 'text-parcial'}`}>{iluminar === estado.turno && !terminado ? (carton.some((_, i) => encaja(i)) ? 'Encaja en las casillas iluminadas.' : 'No encaja en ninguna casilla libre: pásalo.') : aviso?.texto}</p>
 
-      <div className="mx-auto grid max-w-xl grid-cols-4 gap-2">
+      <div className="mx-auto grid w-full max-w-[min(36rem,max(20rem,calc(100dvh-25rem)))] grid-cols-4 gap-2">
         {carton.map((c, i) => {
           const p = estado.casillas[i] !== null ? porId.get(estado.casillas[i]!) : undefined
           return (

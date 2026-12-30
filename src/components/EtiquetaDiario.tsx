@@ -47,7 +47,7 @@ export function ProgresoHoy() {
       </div>
       {siguiente ? (
         <Link href={siguiente.ruta} className="boton-atardecer rounded-2xl px-7 py-3.5 font-display text-lg font-bold text-papel hover:brightness-110">
-          {hechos.length ? `Seguir con ${siguiente.nombre}` : `Empezar con ${siguiente.nombre}`}
+          {hechos.length ? `Seguir con ${siguiente.nombre}` : 'Empezar los retos de hoy'}
         </Link>
       ) : (
         <p className="anim-pop font-display text-lg font-bold text-berry">¡Has completado todos los retos de hoy!</p>
